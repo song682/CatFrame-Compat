@@ -53,12 +53,20 @@ public class GuiButtonAdapter extends AbstractComponent {
         delegate.drawButton(Minecraft.getMinecraft(), mouseX, mouseY);
     }
 
+    /**
+     * Forwards the click to the delegate only — no sound is played here.<br>
+     * When the delegate also lives in the owning {@code GuiScreen.buttonList},
+     * vanilla {@code GuiScreen.mouseClicked} already fires
+     * {@link GuiButton#func_146113_a} for it, so playing it again would
+     * duplicate the press sound.<br>
+     * 仅将点击委托给被包装的按钮 —— 此处不播放音效：若该按钮同时存在于所属
+     * {@code GuiScreen.buttonList} 中，原版 {@code GuiScreen.mouseClicked} 已通过
+     * {@link GuiButton#func_146113_a} 播放过一次按下音效，重复播放会叠加。
+     */
     @Override
     public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        if (active && visible && delegate.mousePressed(Minecraft.getMinecraft(), mouseX, mouseY)) {
-            Minecraft.getMinecraft().getSoundHandler().playSound(
-                net.minecraft.client.audio.PositionedSoundRecord.func_147674_a(
-                    new net.minecraft.util.ResourceLocation("gui.button.press"), 1.0F));
+        if (active && visible) {
+            delegate.mousePressed(Minecraft.getMinecraft(), mouseX, mouseY);
         }
     }
 }
