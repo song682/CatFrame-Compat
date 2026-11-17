@@ -44,6 +44,28 @@ public final class ConfigDocument {
     }
 
     /**
+     * Declares the comment of a category, creating the category when absent and
+     * marking the document dirty only when the comment actually changes.
+     * <p>
+     * A comment alone does not make an empty category renderable: the formats still
+     * skip nodes without entries, and a category normally only reaches this document
+     * through an entry declaration.
+     *
+     * @param qualifiedName dotted category name
+     * @param comment category comment, lines separated by {@code \n}
+     * @return category node carrying the comment
+     */
+    public ConfigCategoryNode declareCategory(String qualifiedName, String comment) {
+        ConfigCategoryNode node = category(qualifiedName);
+        String current = node.getComment();
+        if (comment == null ? current != null : !comment.equals(current)) {
+            node.setComment(comment);
+            markDirty();
+        }
+        return node;
+    }
+
+    /**
      * Returns the entry for the given category and key, creating both when absent.
      *
      * @param qualifiedName dotted category name

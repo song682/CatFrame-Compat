@@ -7,7 +7,7 @@ buildscript {
         }
         maven {
             name = "forge"
-            url = "https://files.minecraftforge.net/maven"
+            url = "https://maven.minecraftforge.net"
         }
         maven {
             name = "sonatype"
@@ -100,9 +100,6 @@ dependencies {
         implementation "curse.maven:MysteriumLib-645051:3963822"
     }
 
-    runtimeOnly "maven.modrinth:notenoughitems-unofficial:${project.nei_version}-GTNH"
-    runtimeOnly "maven.modrinth:codechickencore-unofficial:${project.cc_version}"
-    runtimeOnly "maven.modrinth:codechickenlib-unofficial:${project.cc_version}"
     // NEI tooltip bridge (compact/nei): compile-time link to the NEI container-tooltip
     // API and CodeChickenLib's line-handler protocol. Runtime presence is gated by
     // CompactBase.isNEIInstalled(), so the bridge classes are only loaded when
@@ -110,7 +107,7 @@ dependencies {
     compileOnly "maven.modrinth:notenoughitems-unofficial:${project.nei_version}-GTNH"
     compileOnly "maven.modrinth:codechickenlib-unofficial:${project.cc_version}"
     compileOnly "curse.maven:ItemPhysicUnofficial-1113039:7512510"
-    implementation "com.github.song682:CatFrame:${project.catframe_ver}"
+    //implementation "com.github.song682:CatFrame:${project.catframe_ver}"
     compileOnly "maven.modrinth:pineappletags:1.5.2"
     compileOnly "maven.modrinth:itemphysic-1.7.10-unofficial:1.3.1"
     compileOnly "maven.modrinth:mcpatcher:0.3.0"
@@ -120,7 +117,7 @@ dependencies {
     compileOnly "curse.maven:IngameIME-440032:5086826"
     compileOnly "maven.modrinth:angelica:2.2.15"
     compileOnly "curse.maven:FloatingItems-549437:3536678"
-    compileOnly "com.github.song682:jar-utils:v0.0.3"
+    compileOnly "com.github.song682:jar-utils:v0.0.4"
     compileOnly "com.github.GTNewHorizons:Backhand:${project.backhand_ver}:dev"
     // Chromatic Tooltips: optional rendering dependency for the tooltip compat
     // mixins (TooltipHandler bridge). compileOnly only — the mod itself must be

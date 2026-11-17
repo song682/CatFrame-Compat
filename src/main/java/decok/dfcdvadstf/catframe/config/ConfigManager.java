@@ -253,7 +253,7 @@ public final class ConfigManager {
             return scope.getString(category, key, require(field, ConfigEntry.Text.class).value(), comment);
         }
         if (type == String[].class) {
-            return scope.getStringList(category, key, require(field, ConfigEntry.List.class).value(), comment);
+            return scope.getStringList(category, key, require(field, ConfigEntry.List.class).values(), comment);
         }
         throw new ConfigException("Config field " + describe(field) + " has unsupported type " + type.getName()
                 + ". Supported types are boolean, int, long, double, String and String[]");

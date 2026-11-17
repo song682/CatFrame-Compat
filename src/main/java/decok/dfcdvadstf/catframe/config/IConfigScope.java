@@ -9,6 +9,11 @@ package decok.dfcdvadstf.catframe.config;
  * explicitly, because the category is declared once on {@link ConfigEntry.Category}
  * and shared by all fields of that class; the {@code general} level is omitted by
  * the formats when it is the only one in use.
+ * <p>
+ * Category comments are declared by {@link ConfigEntry.CategoryComment} on a field
+ * that also carries {@link ConfigEntry.Category};
+ * {@link ConfigEntry.HeadCategory} only prefixes the path and never contributes a
+ * comment.
  */
 public interface IConfigScope {
 
@@ -36,6 +41,20 @@ public interface IConfigScope {
     String getString(String category, String key, String defaultValue, String comment);
 
     String[] getStringList(String category, String key, String[] defaultValue, String comment);
+
+    /**
+     * Declares the comment of a category, written above its block or table. The
+     * category is created when it does not exist yet, so a comment can be attached
+     * before any entry of that category is resolved.
+     * <p>
+     * Called once per category at registration time from
+     * {@link ConfigEntry.CategoryComment}. A category without such a declaration
+     * keeps whatever comment the backing file already carries.
+     *
+     * @param category owning category, dots create sub categories
+     * @param comment category comment, lines separated by {@code \n}
+     */
+    void setCategoryComment(String category, String comment);
 
     /**
      * Updates an entry and marks the file as changed. Does not write the file, call

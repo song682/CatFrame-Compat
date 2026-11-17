@@ -17,6 +17,13 @@ public final class ConfigCategoryNode {
     private final String qualifiedName;
     private final Map<String, ConfigValue> entries = new LinkedHashMap<String, ConfigValue>();
 
+    /**
+     * Comment rendered above the category block or table, {@code null} while the
+     * category was never given one. It carries no entries and therefore does not
+     * affect {@link #isEmpty()}.
+     */
+    private String comment;
+
     ConfigCategoryNode(String qualifiedName) {
         this.qualifiedName = qualifiedName;
     }
@@ -31,6 +38,25 @@ public final class ConfigCategoryNode {
     public String getSimpleName() {
         int split = qualifiedName.lastIndexOf('.');
         return split < 0 ? qualifiedName : qualifiedName.substring(split + 1);
+    }
+
+    /**
+     * @return category comment, or {@code null} when none was declared
+     */
+    public String getComment() {
+        return comment;
+    }
+
+    /**
+     * @param comment category comment, lines separated by {@code \n}, {@code null}
+     *        to clear it
+     */
+    public void setComment(String comment) {
+        this.comment = comment;
+    }
+
+    public boolean hasComment() {
+        return comment != null && !comment.isEmpty();
     }
 
     /**

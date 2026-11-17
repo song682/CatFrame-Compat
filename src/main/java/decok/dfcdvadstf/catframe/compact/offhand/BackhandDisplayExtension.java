@@ -96,9 +96,10 @@ import java.util.List;
  * </ul>
  *
  * <h3>Lifecycle / performance</h3>
- * <p>Registered at the mod default priority 0, i.e. <b>after</b> the builtin
- * chain head ({@code DisplayTransformExtension} sits at the builtin base
- * -1000), so this bridge reads whatever the builtin wrote and replaces it.
+ * <p>Registered at {@code PRIORITY_BACKHAND_DISPLAY} (-20, see {@code ClientProxy}), i.e.
+ * <b>after</b> the builtin {@code DisplayTransformExtension} (-994; the builtin base -1000
+ * belongs to {@code FaceCullExtension}), so this bridge reads whatever the builtin wrote
+ * and replaces it.
  * The verdict and the left-hand matrix are computed once per part in
  * {@link #beforePart}; {@link #apply} then only installs it, adding the
  * per-quad stack-identity check for the third person. Per the extension
@@ -174,7 +175,7 @@ public final class BackhandDisplayExtension implements IModelRenderExtension {
             return;
         }
         // Last writer wins: installed after the builtin DisplayTransformExtension
-        // (mod priority 0 > builtin base -1000), replacing its right-hand matrix.
+        // (this bridge's -20 > the builtin's -994), replacing its right-hand matrix.
         ctx.displayTransform = leftMatrix;
     }
 

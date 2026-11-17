@@ -68,6 +68,11 @@ public final class DocumentConfigScope implements IConfigScope {
     }
 
     @Override
+    public void setCategoryComment(String category, String comment) {
+        document.declareCategory(category, comment);
+    }
+
+    @Override
     public void save() {
         if (!document.needsWrite() || document.isEmpty()) {
             return;

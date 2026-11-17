@@ -54,6 +54,45 @@ public @interface ConfigEntry {
     }
 
     /**
+     * Parent category the entry's {@link Category} belongs to, written as a dotted
+     * name: {@link Category} {@code "deco"} plus this annotation {@code "debug"}
+     * places the entry in {@code debug.deco}.
+     * <p>
+     * This annotation only prefixes the path. It never carries metadata, so a parent
+     * whose comment should appear in the file has to be declared by another field
+     * through {@link Category} plus {@link CategoryComment}. When no field declares
+     * the parent, the formats still create its block but leave it comment free.
+     * <p>
+     * Must be used together with {@link Category}; carrying it alone is rejected at
+     * registration time, because there would be no category for it to belong to.
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface HeadCategory {
+
+        String value();
+    }
+
+    /**
+     * Comment of the category this entry lives in, not of the entry itself. One
+     * element per line, like {@link Comment}.
+     * <p>
+     * The commented category is the fully resolved path: with {@link Category}
+     * {@code "deco"} and {@link HeadCategory} {@code "debug"} this comments
+     * {@code debug.deco}, not {@code deco}. Entry comments stay on {@link Comment}.
+     * <p>
+     * Several fields of one category may repeat the same comment; two different
+     * comments for the same category are rejected at registration time. Requires
+     * {@link Category} on the same field.
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface CategoryComment {
+
+        String[] value();
+    }
+
+    /**
      * Overrides the entry name, which defaults to the field name.
      */
     @Retention(RetentionPolicy.RUNTIME)
@@ -152,6 +191,39 @@ public @interface ConfigEntry {
     @Target(ElementType.FIELD)
     @interface List {
 
-        String[] value();
+        String[] values();
+        String defaultValue();
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface DoubleList {
+
+        double[] values();
+        double defaultValue();
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface IntList {
+
+        int[] values();
+        int defaultValue();
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface FloatList {
+
+        float[] values();
+        float defaultValue();
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface LongList {
+
+        long[] values();
+        long defaultValue();
     }
 }

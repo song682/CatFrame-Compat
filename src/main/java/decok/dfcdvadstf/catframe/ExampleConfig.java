@@ -63,10 +63,10 @@ public final class ExampleConfig {
     public static String themeId;
 
     @ConfigEntry.Comment("Resource paths the example loader scans, in order. Every string is kept as written.")
-    @ConfigEntry.List({
+    @ConfigEntry.List(values = {
             "assets/catframe",
             "assets/minecraft"
-    })
+    }, defaultValue = "assets/catframe")
     public static String[] scanPaths;
 
     // ---- debug -------------------------------------------------------------------
@@ -81,6 +81,12 @@ public final class ExampleConfig {
     @ConfigEntry.Category("debug")
     @ConfigEntry.Int(value = 100, min = 1, max = 5000)
     public static int debugLogInterval;
+
+    @ConfigEntry.Comment("eddse")
+    @ConfigEntry.Category("deco")
+    @ConfigEntry.HeadCategory("debug")
+    @ConfigEntry.Int(value =  1, min = 0, max = 1000)
+    public static int decoDebugInterVal;
 
     // ---- not an entry ------------------------------------------------------------
 

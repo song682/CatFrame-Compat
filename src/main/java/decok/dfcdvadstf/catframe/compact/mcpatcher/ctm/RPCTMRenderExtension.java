@@ -15,6 +15,16 @@ import net.minecraft.util.IIcon;
  * CatFrame pipeline: for every world quad it asks RPMCP's {@link CTMEngine}
  * for a replacement icon and writes it into {@link RenderContext#iconOverride}.
  * <p>
+ * The CTM query base is the <b>chain-inherited</b> sprite — {@code ctx.iconOverride}
+ * when an earlier extension already wrote one, the baked {@code ctx.quad.icon}
+ * otherwise — matching {@link CTMRenderExtension}, so earlier {@code iconOverride}
+ * writers compose with CTM instead of being clobbered by it. The builtin leaves
+ * smooth-graphics switch runs at priority {@code -992}, ahead of this bridge's
+ * {@code -100}, so a leaf block that also carries CTM configuration is queried with the
+ * {@code *_opaque} sprite and the result refines that switch rather than silently
+ * reverting it. The {@link BlockPane} branch is the deliberate exception: it always
+ * re-derives its base from the block, see below.
+ * <p>
  * Kept as a separate class from {@link CTMRenderExtension} for class-loading
  * isolation: this one references {@code com.falsepattern.mcpatcher} classes,
  * so it must never be loaded when RPMCP is absent. The extension is only
@@ -36,7 +46,10 @@ public class RPCTMRenderExtension implements IModelRenderExtension {
 
         // Direction-less quads (cross etc.) have no face to query.
         if (ctx.world == null || ctx.block == null || ctx.quad.face == null) return;
-        IIcon base = ctx.quad.icon;
+        // Effective sprite: chain-inherited override first (e.g. smooth-graphics
+        // leaves switching to *_opaque at -992), baked icon otherwise. Using it as the
+        // CTM query base composes with earlier writers instead of clobbering them.
+        IIcon base = ctx.iconOverride != null ? ctx.iconOverride : ctx.quad.icon;
         if (base == null) return;
         // Pane: fully mirror PaneRenderHelper's CTM logic.
         // PaneRenderHelper uses block.getIcon(0, meta) as base icon for all 4 horizontal faces,

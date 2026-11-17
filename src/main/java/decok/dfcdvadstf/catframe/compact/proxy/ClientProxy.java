@@ -32,6 +32,28 @@ public class ClientProxy extends CommonProxy {
     public static final String OPTIFUTURE_MIN_VER = "1.2.3";
     public final BuiltinPackDescriptor FIX_GLASS_PANE = new BuiltinPackDescriptor("glass_pane_fix", "pack.glass_pane_fix.title", "pack.glass_pane_fix.description");
 
+    // ── Render extension priorities ──────────────────────────────────────────────
+    // CatFrame's built-in chain occupies -1000..-993 (see ModelRenderRegistry#ensureDefaults)
+    // plus LeavesGraphicsExtension at -992 (registered from CatFrame's own ClientProxy).
+    // Generic mod extensions default to 0. Every bridge below is therefore pinned into the
+    // (-992, 0) band so the ordering constraints are carried by the numbers rather than by the
+    // source order of the registration calls in preInit.
+    //
+    // CTM before Natural: NaturalExtension / RPNaturalExtension read the chain-inherited
+    // ctx.iconOverride as their sprite baseline, so they must observe whatever the CTM bridge
+    // (and Leaves, at -992) already wrote. The CTM bridges read that same inherited baseline
+    // for their query, so CTM must likewise stay above the Leaves floor (-992): were it
+    // registered below it, Leaves would run last and overwrite the CTM result with the
+    // opaque sprite. Net order: Leaves -> CTM -> Natural.
+    public static final int PRIORITY_CTM = -100;
+    public static final int PRIORITY_NATURAL = -50;
+    // Both display-transform bridges must run after the built-in DisplayTransformExtension
+    // (-994) so they replace rather than get replaced. They are phase-disjoint from each other
+    // (Backhand: ITEM_HAND_*; BlockstateTransform: BLOCK_WORLD / BLOCK_DESTROY), so their
+    // relative order is unconstrained.
+    public static final int PRIORITY_BACKHAND_DISPLAY = -20;
+    public static final int PRIORITY_BLOCKSTATE_TRANSFORM = -10;
+
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
@@ -54,7 +76,7 @@ public class ClientProxy extends CommonProxy {
                     && ModVersions.versionMatches("OptiFuture", "optifuture", ">=" + OPTIFUTURE_MIN_VER))
                     || CompactBase.isAngelicaInstalled() || CompactBase.isNotFineInstalled()) {
                 logger.info("MCPF-heritage CTM bridge enabled (OptiFuture/Angelica/NotFine detected).");
-                ModelRenderExtensions.register(CTMRenderExtension.INSTANCE);
+                ModelRenderExtensions.register(CTMRenderExtension.INSTANCE, PRIORITY_CTM);
                 BuiltinPackRegistry.register(FIX_GLASS_PANE);
             }
 
@@ -62,7 +84,7 @@ public class ClientProxy extends CommonProxy {
             // (com.falsepattern classes) registered only when the mcpatcher mod is
             // present, so the class is never loaded without it.
             if (CompactBase.isRightProperMCPatcherInstalled()) {
-                ModelRenderExtensions.register(RPCTMRenderExtension.INSTANCE);
+                ModelRenderExtensions.register(RPCTMRenderExtension.INSTANCE, PRIORITY_CTM);
                 logger.info("RPMCP CTM bridge enabled (Right Proper MCPatcher detected).");
                 BuiltinPackRegistry.register(FIX_GLASS_PANE);
             }
@@ -76,33 +98,35 @@ public class ClientProxy extends CommonProxy {
         // left-hand entry (firstperson_lefthand / thirdperson_lefthand, or the
         // vanilla-convention default) for the offhand passes only - everything else
         // (animations, arm anchor, preTransform cancellation) stays Backhand's and
-        // CatFrame's. Registered at the mod default priority 0, i.e. after the
-        // builtin chain head, so it overwrites the right-hand matrix (last writer
-        // wins). Class-loading isolation: registered only when Backhand is present,
-        // so the linked BackhandUtils API is never touched without it.
+        // CatFrame's. Registered at PRIORITY_BACKHAND_DISPLAY (-20), i.e. after the
+        // builtin DisplayTransformExtension (-994), so it overwrites the right-hand
+        // matrix (last writer wins). Class-loading isolation: registered only when
+        // Backhand is present, so the linked BackhandUtils API is never touched without it.
         if (CompatConfig.backhandCompat && CompactBase.isBackhandInstalled()) {
-            ModelRenderExtensions.register(BackhandDisplayExtension.INSTANCE);
+            ModelRenderExtensions.register(BackhandDisplayExtension.INSTANCE, PRIORITY_BACKHAND_DISPLAY);
             logger.info("Backhand left-hand display bridge enabled (Backhand detected).");
         }
 
         // RPMCP (Right Proper MCPatcher) Natural Textures bridge: writes per-position
         // UV rotation/flip into the native RenderContext.uvOverride channel (CatFrame
         // >= 0.9.4). Same class-loading isolation and detection gate as the CTM bridge;
-        // registered after it so the chain order is Leaves -> CTM -> Natural
-        // (last writer wins, Natural reads whatever iconOverride is already set).
+        // pinned at PRIORITY_NATURAL (-50), i.e. after the CTM bridge (-100) and after
+        // Leaves (-992), so the chain order Leaves -> CTM -> Natural holds regardless of
+        // the source order below (Natural reads whatever iconOverride is already set).
         if (CompatConfig.naturalTexturesEnabled && CompactBase.isRightProperMCPatcherInstalled()) {
-            ModelRenderExtensions.register(RPNaturalExtension.INSTANCE);
+            ModelRenderExtensions.register(RPNaturalExtension.INSTANCE, PRIORITY_NATURAL);
             logger.info("RPMCP Natural Textures bridge enabled (Right Proper MCPatcher detected).");
         }
 
         // OptiFuture Natural Textures bridge: the MCPatcher-heritage sibling of the
         // RPMCP bridge above, linking the com.prupe.mcpatcher family instead. Same
         // class-loading isolation; the capability probe (class presence) keeps the
-        // link safe on OptiFuture builds that predate the natural module. Note both
-        // natural bridges write uvOverride, so installing RPMCP and OptiFuture
-        // together stacks their transforms - pick one MCPatcher-family mod.
+        // link safe on OptiFuture builds that predate the natural module. Shares
+        // PRIORITY_NATURAL (-50) with the RPMCP bridge; both write uvOverride and both
+        // read the chain-inherited value as their baseline, so installing RPMCP and
+        // OptiFuture together stacks their transforms - pick one MCPatcher-family mod.
         if (CompatConfig.naturalTexturesEnabled && CompactBase.isOptiFutureNaturalAvailable()) {
-            ModelRenderExtensions.register(NaturalExtension.INSTANCE);
+            ModelRenderExtensions.register(NaturalExtension.INSTANCE, PRIORITY_NATURAL);
             logger.info("OptiFuture Natural Textures bridge enabled (OptiFuture detected).");
         }
 
@@ -112,8 +136,12 @@ public class ClientProxy extends CommonProxy {
         // the variant's rawJson first, the model's unrecognized top-level keys second -
         // and installs the resulting block-space matrix through the native
         // RenderContext.displayTransform channel. Registered unconditionally: the
-        // extension stays inert unless a model actually declares the field.
-        ModelRenderExtensions.register(BlockstateTransformExtension.INSTANCE);
+        // extension stays inert unless a model actually declares the field. Pinned at
+        // PRIORITY_BLOCKSTATE_TRANSFORM (-10) - after every built-in, before generic mod
+        // extensions at 0. The builtin DisplayTransformExtension (-994) serves item phases
+        // only, so on the block path this bridge composes with any foreign matrix rather
+        // than competing with it (keeping the block transform innermost).
+        ModelRenderExtensions.register(BlockstateTransformExtension.INSTANCE, PRIORITY_BLOCKSTATE_TRANSFORM);
 
         // ── Chromatic Tooltips rendering bridge ──
         // The actual redirection lives in the late mixins (MixinGuiGraphicsExtractor /
