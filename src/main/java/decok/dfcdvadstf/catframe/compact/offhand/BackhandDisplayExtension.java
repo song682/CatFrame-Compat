@@ -124,7 +124,7 @@ import java.util.List;
  *       person.</li>
  * </ul>
  */
-public final class BackhandDisplayExtension implements IModelRenderExtension {
+public class BackhandDisplayExtension implements IModelRenderExtension {
 
     /** Singleton shared by every render (render logic is stateless besides the ThreadLocal). */
     public static final BackhandDisplayExtension INSTANCE = new BackhandDisplayExtension();

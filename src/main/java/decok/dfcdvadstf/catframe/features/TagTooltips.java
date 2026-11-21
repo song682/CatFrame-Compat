@@ -82,7 +82,7 @@ public class TagTooltips {
         Set<ResourceLocation> knownTags = loader.getAllTagNames();
         if (knownTags.isEmpty()) return Collections.emptyList();
 
-        List<String> names = new ArrayList<String>();
+        List<String> names = new ArrayList<>();
         for (ResourceLocation tag : knownTags) {
             if (loader.is(item, tag)) {
                 names.add(tag.toString());
