@@ -7,6 +7,15 @@ import decok.dfcdvadstf.catframe.compact.CompactBase;
 
 public enum Mixins implements IMixins {
 
+    PINEAPPLE_TAGS(
+        new MixinBuilder("Pineapple tags pool accessor")
+            .addCommonMixins(
+                "wolftags.TagAccessor"
+            )
+            .setApplyIf(CompactBase::isWolfTagInstalled)
+            .setPhase(Phase.LATE)
+    ),
+
     BLOCK_STATE_VALIDATOR(
         new MixinBuilder("BlockState rotation breaker")
             .addClientMixins(
