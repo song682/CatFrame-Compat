@@ -186,13 +186,17 @@ public @interface ConfigEntry {
 
     /**
      * Declares a {@code String[]} entry.
+     * <p>
+     * {@link #values()} lists the values the entry is documented to hold; it is not
+     * enforced on load. {@link #defaultValues()} is what the entry is written with
+     * when the file does not provide it. Both may declare a single element.
      */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @interface List {
 
         String[] values();
-        String defaultValue();
+        String[] defaultValues();
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -200,7 +204,7 @@ public @interface ConfigEntry {
     @interface DoubleList {
 
         double[] values();
-        double defaultValue();
+        double[] defaultValues();
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -208,7 +212,7 @@ public @interface ConfigEntry {
     @interface IntList {
 
         int[] values();
-        int defaultValue();
+        int[] defaultValues();
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -216,7 +220,7 @@ public @interface ConfigEntry {
     @interface FloatList {
 
         float[] values();
-        float defaultValue();
+        float[] defaultValues();
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -224,6 +228,6 @@ public @interface ConfigEntry {
     @interface LongList {
 
         long[] values();
-        long defaultValue();
+        long[] defaultValues();
     }
 }

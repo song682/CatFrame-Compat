@@ -66,7 +66,7 @@ public final class ExampleConfig {
     @ConfigEntry.List(values = {
             "assets/catframe",
             "assets/minecraft"
-    }, defaultValue = "assets/catframe")
+    }, defaultValues = "assets/catframe")
     public static String[] scanPaths;
 
     // ---- debug -------------------------------------------------------------------

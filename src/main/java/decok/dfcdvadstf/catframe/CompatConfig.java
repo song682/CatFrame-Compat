@@ -17,7 +17,7 @@ import decok.dfcdvadstf.catframe.config.IConfigScope;
  * an option is a plain static field access ({@code CompatConfig.ctmEnabled}).
  */
 @Configure(modid = Tags.MODID, type = ConfigType.FORGE_CFG, name = "CatFrameCompat")
-public final class CompatConfig {
+public class CompatConfig {
 
     private CompatConfig() {
     }
