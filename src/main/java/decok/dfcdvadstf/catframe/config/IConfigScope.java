@@ -42,6 +42,14 @@ public interface IConfigScope {
 
     String[] getStringList(String category, String key, String[] defaultValue, String comment);
 
+    int[] getIntList(String category, String key, int[] defaultValue, String comment);
+
+    long[] getLongList(String category, String key, long[] defaultValue, String comment);
+
+    float[] getFloatList(String category, String key, float[] defaultValue, String comment);
+
+    double[] getDoubleList(String category, String key, double[] defaultValue, String comment);
+
     /**
      * Declares the comment of a category, written above its block or table. The
      * category is created when it does not exist yet, so a comment can be attached

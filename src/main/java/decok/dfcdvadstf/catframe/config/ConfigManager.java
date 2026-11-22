@@ -25,7 +25,9 @@ import decok.dfcdvadstf.catframe.config.format.TomlConfigFormat;
  * {@code static}, non-{@code final} field carrying {@link ConfigEntry}, which picks
  * the kind through exactly one of {@link ConfigEntry.Boolean},
  * {@link ConfigEntry.Int}, {@link ConfigEntry.Long}, {@link ConfigEntry.Double},
- * {@link ConfigEntry.Text} or {@link ConfigEntry.List} and optionally adds
+ * {@link ConfigEntry.Text}, {@link ConfigEntry.List}, {@link ConfigEntry.IntList},
+ * {@link ConfigEntry.LongList}, {@link ConfigEntry.FloatList} or
+ * {@link ConfigEntry.DoubleList} and optionally adds
  * {@link ConfigEntry.Comment}, {@link ConfigEntry.Name},
  * {@link ConfigEntry.Category} or {@link ConfigEntry.Ignore}. Registration reflects
  * over those fields, resolves each value from the backing file and assigns it back.
@@ -255,10 +257,64 @@ public final class ConfigManager {
         if (type == String[].class) {
             // {@code values} is the candidate set the entry may hold, {@code defaultValues}
             // is what gets written when the file does not provide the entry.
-            return scope.getStringList(category, key, require(field, ConfigEntry.List.class).defaultValues(), comment);
+            ConfigEntry.List declared = require(field, ConfigEntry.List.class);
+            requireDefaultsAmongValues(field, declared.defaultValues(), declared.values());
+            return scope.getStringList(category, key, declared.defaultValues(), comment);
+        }
+        if (type == int[].class) {
+            ConfigEntry.IntList declared = require(field, ConfigEntry.IntList.class);
+            requireDefaultsAmongValues(field, declared.defaultValues(), declared.values());
+            return scope.getIntList(category, key, declared.defaultValues(), comment);
+        }
+        if (type == long[].class) {
+            ConfigEntry.LongList declared = require(field, ConfigEntry.LongList.class);
+            requireDefaultsAmongValues(field, declared.defaultValues(), declared.values());
+            return scope.getLongList(category, key, declared.defaultValues(), comment);
+        }
+        if (type == float[].class) {
+            ConfigEntry.FloatList declared = require(field, ConfigEntry.FloatList.class);
+            requireDefaultsAmongValues(field, declared.defaultValues(), declared.values());
+            return scope.getFloatList(category, key, declared.defaultValues(), comment);
+        }
+        if (type == double[].class) {
+            ConfigEntry.DoubleList declared = require(field, ConfigEntry.DoubleList.class);
+            requireDefaultsAmongValues(field, declared.defaultValues(), declared.values());
+            return scope.getDoubleList(category, key, declared.defaultValues(), comment);
         }
         throw new ConfigException("Config field " + describe(field) + " has unsupported type " + type.getName()
-                + ". Supported types are boolean, int, long, double, String and String[]");
+                + ". Supported types are boolean, int, long, double, String, String[], int[], long[], float[]"
+                + " and double[]");
+    }
+
+    /**
+     * Rejects a default outside the declared candidate values at registration time.
+     * The two arrays are authored by the mod, not by a user editing the file, so a
+     * default the entry never lists is a declaration mistake rather than something
+     * to salvage.
+     *
+     * @param field config field
+     * @param defaultValues values written when the file provides none
+     * @param values candidate values the entry may hold
+     */
+    private static void requireDefaultsAmongValues(Field field, Object defaultValues, Object values) {
+        Object[] defaults = ConfigValue.listElements(defaultValues);
+        Object[] candidates = ConfigValue.listElements(values);
+        if (defaults == null || candidates == null) {
+            return;
+        }
+        for (Object defaultValue : defaults) {
+            boolean declared = false;
+            for (Object candidate : candidates) {
+                if (ConfigValue.valuesEqual(defaultValue, candidate)) {
+                    declared = true;
+                    break;
+                }
+            }
+            if (!declared) {
+                throw new ConfigException("Config field " + describe(field) + " declares default " + defaultValue
+                        + " which is not one of its values " + java.util.Arrays.toString(candidates));
+            }
+        }
     }
 
     private static void requireValidRange(Field field, long min, long max) {
@@ -346,14 +402,19 @@ public final class ConfigManager {
         count += field.isAnnotationPresent(ConfigEntry.Double.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.Text.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.List.class) ? 1 : 0;
+        count += field.isAnnotationPresent(ConfigEntry.IntList.class) ? 1 : 0;
+        count += field.isAnnotationPresent(ConfigEntry.LongList.class) ? 1 : 0;
+        count += field.isAnnotationPresent(ConfigEntry.FloatList.class) ? 1 : 0;
+        count += field.isAnnotationPresent(ConfigEntry.DoubleList.class) ? 1 : 0;
         if (count == 0) {
             throw new ConfigException("Config field " + describe(field) + " is missing a kind annotation. Add"
-                    + " exactly one of @ConfigEntry.Boolean, .Int, .Long, .Double, .Text or .List");
+                    + " exactly one of @ConfigEntry.Boolean, .Int, .Long, .Double, .Text, .List, .IntList,"
+                    + " .LongList, .FloatList or .DoubleList");
         }
         if (count > 1) {
             throw new ConfigException("Config field " + describe(field) + " carries " + count
                     + " kind annotations, exactly one is allowed. Found a mix of @ConfigEntry.Boolean, .Int, .Long,"
-                    + " .Double, .Text and .List");
+                    + " .Double, .Text, .List, .IntList, .LongList, .FloatList and .DoubleList");
         }
     }
 

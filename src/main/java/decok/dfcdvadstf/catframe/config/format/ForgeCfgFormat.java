@@ -90,9 +90,12 @@ public final class ForgeCfgFormat implements ConfigFormat {
     private static void declare(Configuration configuration, String category, ConfigValue entry) {
         String comment = entry.getComment() == null ? "" : entry.getComment();
 
-        if (entry.getType() == ConfigEntryType.STRING_LIST) {
+        if (entry.getType().isList()) {
+            // Forge has String, boolean, int and double array properties but neither a
+            // long nor a float one, so every list kind travels as a STRING list and is
+            // re-parsed against the declared kind on read.
             Property property = configuration.get(category, entry.getKey(), defaultList(entry), comment);
-            property.set((String[]) entry.getValue());
+            property.set(list(entry.getValue()));
             return;
         }
 
@@ -102,8 +105,13 @@ public final class ForgeCfgFormat implements ConfigFormat {
     }
 
     private static String[] defaultList(ConfigValue entry) {
-        Object fallback = entry.getDefaultValue();
-        return fallback instanceof String[] ? (String[]) fallback : new String[0];
+        String[] fallback = ConfigValue.listToStrings(entry.getDefaultValue());
+        return fallback == null ? new String[0] : fallback;
+    }
+
+    private static String[] list(Object value) {
+        String[] elements = ConfigValue.listToStrings(value);
+        return elements == null ? new String[0] : elements;
     }
 
     /**

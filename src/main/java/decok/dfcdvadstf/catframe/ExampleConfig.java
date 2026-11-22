@@ -17,8 +17,9 @@ import decok.dfcdvadstf.catframe.config.Configure;
  * <li>the class carries {@link Configure} carrying the mod id and the file format;</li>
  * <li>an entry is a {@code static}, non-{@code final} field carrying exactly one kind
  * annotation, {@link ConfigEntry.Boolean}, {@link ConfigEntry.Int},
- * {@link ConfigEntry.Long}, {@link ConfigEntry.Double}, {@link ConfigEntry.Text} or
- * {@link ConfigEntry.List};</li>
+ * {@link ConfigEntry.Long}, {@link ConfigEntry.Double}, {@link ConfigEntry.Text},
+ * {@link ConfigEntry.List}, {@link ConfigEntry.IntList}, {@link ConfigEntry.LongList},
+ * {@link ConfigEntry.FloatList} or {@link ConfigEntry.DoubleList};</li>
  * <li>{@link ConfigEntry.Comment}, {@link ConfigEntry.Category} and
  * {@link ConfigEntry.Name} describe it;</li>
  * <li>an {@code int}, {@code long} or {@code double} entry may add {@code min} and
@@ -68,6 +69,22 @@ public final class ExampleConfig {
             "assets/minecraft"
     }, defaultValues = "assets/catframe")
     public static String[] scanPaths;
+
+    @ConfigEntry.Comment("Millisecond delays the example loader sleeps between passes.")
+    @ConfigEntry.IntList(values = { 16, 32, 64 }, defaultValues = 32)
+    public static int[] passDelays;
+
+    @ConfigEntry.Comment("Frame counters the example overlay counts up to.")
+    @ConfigEntry.LongList(values = { 60L, 120L, 600L }, defaultValues = { 60L, 120L })
+    public static long[] frameLimits;
+
+    @ConfigEntry.Comment("Opacity steps the example overlay fades through.")
+    @ConfigEntry.FloatList(values = { 0.25f, 0.5f, 1.0f }, defaultValues = 1.0f)
+    public static float[] fadeOpacity;
+
+    @ConfigEntry.Comment("Zoom levels the example overlay cycles through.")
+    @ConfigEntry.DoubleList(values = { 0.5D, 1.0D, 2.0D }, defaultValues = { 1.0D, 2.0D })
+    public static double[] zoomLevels;
 
     // ---- debug -------------------------------------------------------------------
 

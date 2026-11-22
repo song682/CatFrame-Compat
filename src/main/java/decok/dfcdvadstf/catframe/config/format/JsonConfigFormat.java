@@ -160,14 +160,32 @@ public final class JsonConfigFormat implements ConfigFormat {
         if (value instanceof Number) {
             return new JsonPrimitive((Number) value);
         }
-        if (value instanceof String[]) {
+        Object[] elements = ConfigValue.listElements(value);
+        if (elements != null) {
             JsonArray array = new JsonArray();
-            for (String element : (String[]) value) {
-                array.add(new JsonPrimitive(element));
+            for (Object element : elements) {
+                array.add(elementToJson(element));
             }
             return array;
         }
         return new JsonPrimitive(String.valueOf(value));
+    }
+
+    /**
+     * Keeps the declared element kind visible: numeric lists stay numeric arrays and
+     * string lists stay string arrays, so a hand edited file reads the way it looks.
+     */
+    private static JsonElement elementToJson(Object element) {
+        if (element == null) {
+            return JsonNull.INSTANCE;
+        }
+        if (element instanceof Boolean) {
+            return new JsonPrimitive((Boolean) element);
+        }
+        if (element instanceof Number) {
+            return new JsonPrimitive((Number) element);
+        }
+        return new JsonPrimitive(String.valueOf(element));
     }
 
     private static JsonObject navigate(JsonObject root, String qualifiedName) {

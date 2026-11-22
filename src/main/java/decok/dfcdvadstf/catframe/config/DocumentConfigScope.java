@@ -56,6 +56,26 @@ public final class DocumentConfigScope implements IConfigScope {
     }
 
     @Override
+    public int[] getIntList(String category, String key, int[] defaultValue, String comment) {
+        return (int[]) declare(category, key, defaultValue, comment).getValue();
+    }
+
+    @Override
+    public long[] getLongList(String category, String key, long[] defaultValue, String comment) {
+        return (long[]) declare(category, key, defaultValue, comment).getValue();
+    }
+
+    @Override
+    public float[] getFloatList(String category, String key, float[] defaultValue, String comment) {
+        return (float[]) declare(category, key, defaultValue, comment).getValue();
+    }
+
+    @Override
+    public double[] getDoubleList(String category, String key, double[] defaultValue, String comment) {
+        return (double[]) declare(category, key, defaultValue, comment).getValue();
+    }
+
+    @Override
     public void set(String category, String key, Object value) {
         ConfigValue entry = document.find(category) == null ? null : document.find(category).find(key);
         if (entry == null || entry.getType() == null) {

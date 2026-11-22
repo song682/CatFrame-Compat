@@ -166,14 +166,19 @@ public final class PropertiesConfigFormat implements ConfigFormat {
         if (value instanceof Number) {
             return value.toString();
         }
-        if (value instanceof String[]) {
+        Object[] elements = ConfigValue.listElements(value);
+        if (elements != null) {
             StringBuilder out = new StringBuilder("[");
-            String[] elements = (String[]) value;
             for (int i = 0; i < elements.length; i++) {
                 if (i > 0) {
                     out.append(", ");
                 }
-                out.append('"').append(escape(elements[i])).append('"');
+                Object element = elements[i];
+                if (element instanceof Number || element instanceof Boolean) {
+                    out.append(element);
+                } else {
+                    out.append('"').append(escape(element == null ? "" : String.valueOf(element))).append('"');
+                }
             }
             return out.append(']').toString();
         }

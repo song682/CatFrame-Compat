@@ -437,18 +437,32 @@ public final class TomlConfigFormat implements ConfigFormat {
         if (value instanceof Number) {
             return formatNumber((Number) value);
         }
-        if (value instanceof String[]) {
+        Object[] elements = ConfigValue.listElements(value);
+        if (elements != null) {
             StringBuilder out = new StringBuilder("[");
-            String[] elements = (String[]) value;
             for (int i = 0; i < elements.length; i++) {
                 if (i > 0) {
                     out.append(", ");
                 }
-                out.append('"').append(escapeBasic(elements[i])).append('"');
+                out.append(formatElement(elements[i]));
             }
             return out.append(']').toString();
         }
         return '"' + escapeBasic(String.valueOf(value)) + '"';
+    }
+
+    /**
+     * Keeps the declared element kind visible: numeric lists stay numeric arrays and
+     * string lists stay quoted, so a hand edited file reads the way it looks.
+     */
+    private static String formatElement(Object element) {
+        if (element instanceof Number) {
+            return formatNumber((Number) element);
+        }
+        if (element instanceof Boolean) {
+            return element.toString();
+        }
+        return '"' + escapeBasic(element == null ? "" : String.valueOf(element)) + '"';
     }
 
     private static String formatNumber(Number number) {

@@ -204,12 +204,155 @@ public final class ConfigValue {
                         return collected.toArray(new String[0]);
                     }
                     return null;
+                case INT_LIST:
+                    return parseIntList(raw);
+                case LONG_LIST:
+                    return parseLongList(raw);
+                case FLOAT_LIST:
+                    return parseFloatList(raw);
+                case DOUBLE_LIST:
+                    return parseDoubleList(raw);
                 default:
                     return null;
             }
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /**
+     * Collects the elements of a list shaped raw value. A scalar is accepted as a
+     * single element list, which is how a hand written file may spell a one element
+     * array.
+     *
+     * @param raw raw value
+     * @return elements in read order, {@code null} when the raw value is not list shaped
+     */
+    private static Object[] elementsOf(Object raw) {
+        if (raw instanceof Object[]) {
+            return (Object[]) raw;
+        }
+        if (raw instanceof int[]) {
+            int[] values = (int[]) raw;
+            Object[] boxed = new Object[values.length];
+            for (int i = 0; i < values.length; i++) {
+                boxed[i] = values[i];
+            }
+            return boxed;
+        }
+        if (raw instanceof long[]) {
+            long[] values = (long[]) raw;
+            Object[] boxed = new Object[values.length];
+            for (int i = 0; i < values.length; i++) {
+                boxed[i] = values[i];
+            }
+            return boxed;
+        }
+        if (raw instanceof float[]) {
+            float[] values = (float[]) raw;
+            Object[] boxed = new Object[values.length];
+            for (int i = 0; i < values.length; i++) {
+                boxed[i] = values[i];
+            }
+            return boxed;
+        }
+        if (raw instanceof double[]) {
+            double[] values = (double[]) raw;
+            Object[] boxed = new Object[values.length];
+            for (int i = 0; i < values.length; i++) {
+                boxed[i] = values[i];
+            }
+            return boxed;
+        }
+        if (raw instanceof Iterable) {
+            List<Object> collected = new ArrayList<Object>();
+            for (Object element : (Iterable<?>) raw) {
+                collected.add(element);
+            }
+            return collected.toArray();
+        }
+        if (raw instanceof Boolean || raw instanceof Number || raw instanceof String) {
+            return new Object[] { raw };
+        }
+        return null;
+    }
+
+    private static int[] parseIntList(Object raw) {
+        Object[] elements = elementsOf(raw);
+        if (elements == null) {
+            return null;
+        }
+        int[] parsed = new int[elements.length];
+        for (int i = 0; i < elements.length; i++) {
+            parsed[i] = Integer.parseInt(elementText(elements[i]));
+        }
+        return parsed;
+    }
+
+    private static long[] parseLongList(Object raw) {
+        Object[] elements = elementsOf(raw);
+        if (elements == null) {
+            return null;
+        }
+        long[] parsed = new long[elements.length];
+        for (int i = 0; i < elements.length; i++) {
+            parsed[i] = Long.parseLong(elementText(elements[i]));
+        }
+        return parsed;
+    }
+
+    private static float[] parseFloatList(Object raw) {
+        Object[] elements = elementsOf(raw);
+        if (elements == null) {
+            return null;
+        }
+        float[] parsed = new float[elements.length];
+        for (int i = 0; i < elements.length; i++) {
+            parsed[i] = Float.parseFloat(elementText(elements[i]));
+        }
+        return parsed;
+    }
+
+    private static double[] parseDoubleList(Object raw) {
+        Object[] elements = elementsOf(raw);
+        if (elements == null) {
+            return null;
+        }
+        double[] parsed = new double[elements.length];
+        for (int i = 0; i < elements.length; i++) {
+            parsed[i] = Double.parseDouble(elementText(elements[i]));
+        }
+        return parsed;
+    }
+
+    private static String elementText(Object element) {
+        return element == null ? "" : String.valueOf(element).trim();
+    }
+
+    /**
+     * Converts a list value into the element texts the text based formats store.
+     *
+     * @param value list value of any declared kind
+     * @return element texts, {@code null} when the value is not a list
+     */
+    public static String[] listToStrings(Object value) {
+        Object[] elements = elementsOf(value);
+        if (elements == null) {
+            return null;
+        }
+        String[] texts = new String[elements.length];
+        for (int i = 0; i < elements.length; i++) {
+            texts[i] = elements[i] == null ? "" : String.valueOf(elements[i]);
+        }
+        return texts;
+    }
+
+    /**
+     * @param value list value of any declared kind
+     * @return elements in read order, {@code null} when the value is not a list
+     */
+    public static Object[] listElements(Object value) {
+        return elementsOf(value);
     }
 
     /**
@@ -230,6 +373,21 @@ public final class ConfigValue {
             return Arrays.equals((String[]) left, (String[]) right);
         }
         if (left instanceof String[] || right instanceof String[]) {
+            return false;
+        }
+        if (left instanceof int[] && right instanceof int[]) {
+            return Arrays.equals((int[]) left, (int[]) right);
+        }
+        if (left instanceof long[] && right instanceof long[]) {
+            return Arrays.equals((long[]) left, (long[]) right);
+        }
+        if (left instanceof float[] && right instanceof float[]) {
+            return Arrays.equals((float[]) left, (float[]) right);
+        }
+        if (left instanceof double[] && right instanceof double[]) {
+            return Arrays.equals((double[]) left, (double[]) right);
+        }
+        if (left.getClass().isArray() || right.getClass().isArray()) {
             return false;
         }
         return left.equals(right);

@@ -44,4 +44,9 @@ public @interface Configure {
      * @return file name without extension, defaults to {@link #modid()}
      */
     String name() default "";
+
+    /**
+     * @return file path, defaults to {@code "config"}
+     */
+    String path() default "";
 }
