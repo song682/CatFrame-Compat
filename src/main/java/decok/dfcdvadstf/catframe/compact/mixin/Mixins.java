@@ -28,7 +28,7 @@ public enum Mixins implements IMixins {
     ITEM_PHYSIC_COMPAT(
         new MixinBuilder("Item physics compatibility")
             .addClientMixins(
-                "MixinItemPhysics"
+                "itemphysic.MixinItemPhysics"
             )
             .setApplyIf(CompactBase::isItemPhysicInstalled)
             .setPhase(Phase.LATE)

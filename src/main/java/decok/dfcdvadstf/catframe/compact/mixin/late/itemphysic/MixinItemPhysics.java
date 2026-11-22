@@ -1,4 +1,4 @@
-package decok.dfcdvadstf.catframe.compact.mixin.late;
+package decok.dfcdvadstf.catframe.compact.mixin.late.itemphysic;
 
 import decok.dfcdvadstf.catframe.compact.physic.ItemPhysic;
 import decok.dfcdvadstf.catframe.model.BakedModelCache;

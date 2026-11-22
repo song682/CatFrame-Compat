@@ -5,7 +5,7 @@ import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
 import cpw.mods.fml.common.versioning.DefaultArtifactVersion;
 import decok.dfcdvadstf.catframe.compact.CompactBase;
-import decok.dfcdvadstf.catframe.compact.mixin.late.MixinItemPhysics;
+import decok.dfcdvadstf.catframe.compact.mixin.late.itemphysic.MixinItemPhysics;
 import io.qzz.dfdvdsf.jarfile.JarContents;
 import io.qzz.dfdvdsf.jarfile.JarNames;
 import io.qzz.dfdvdsf.jarfile.JarVersionGuesser;
