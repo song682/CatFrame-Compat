@@ -18,7 +18,7 @@ import decok.dfcdvadstf.catframe.config.Configure;
  * <li>an entry is a {@code static}, non-{@code final} field carrying exactly one kind
  * annotation, {@link ConfigEntry.Boolean}, {@link ConfigEntry.Int},
  * {@link ConfigEntry.Long}, {@link ConfigEntry.Double}, {@link ConfigEntry.Text},
- * {@link ConfigEntry.List}, {@link ConfigEntry.IntList}, {@link ConfigEntry.LongList},
+ * {@link ConfigEntry.StringList}, {@link ConfigEntry.IntList}, {@link ConfigEntry.LongList},
  * {@link ConfigEntry.FloatList} or {@link ConfigEntry.DoubleList};</li>
  * <li>{@link ConfigEntry.Comment}, {@link ConfigEntry.Category} and
  * {@link ConfigEntry.Name} describe it;</li>
@@ -64,7 +64,7 @@ public final class ExampleConfig {
     public static String themeId;
 
     @ConfigEntry.Comment("Resource paths the example loader scans, in order. Every string is kept as written.")
-    @ConfigEntry.List(values = {
+    @ConfigEntry.StringList(values = {
             "assets/catframe",
             "assets/minecraft"
     }, defaultValues = "assets/catframe")

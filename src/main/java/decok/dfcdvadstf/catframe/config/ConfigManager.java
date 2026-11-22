@@ -25,7 +25,7 @@ import decok.dfcdvadstf.catframe.config.format.TomlConfigFormat;
  * {@code static}, non-{@code final} field carrying {@link ConfigEntry}, which picks
  * the kind through exactly one of {@link ConfigEntry.Boolean},
  * {@link ConfigEntry.Int}, {@link ConfigEntry.Long}, {@link ConfigEntry.Double},
- * {@link ConfigEntry.Text}, {@link ConfigEntry.List}, {@link ConfigEntry.IntList},
+ * {@link ConfigEntry.Text}, {@link ConfigEntry.StringList}, {@link ConfigEntry.IntList},
  * {@link ConfigEntry.LongList}, {@link ConfigEntry.FloatList} or
  * {@link ConfigEntry.DoubleList} and optionally adds
  * {@link ConfigEntry.Comment}, {@link ConfigEntry.Name},
@@ -73,6 +73,10 @@ public final class ConfigManager {
 
     /**
      * Loads a config class and binds it to its file.
+     * <p>
+     * The file is created in the folder named by {@link Configure#path()}, relative to
+     * the directory passed to {@link #init(File)}; an empty path puts it directly into
+     * that directory.
      *
      * @param configClass class carrying {@link Configure}
      * @throws ConfigException when the class is declared incorrectly or its file cannot be handled
@@ -94,14 +98,15 @@ public final class ConfigManager {
             throw new ConfigException("@Configure(modid = ...) must not be empty on " + configClass.getName());
         }
         String name = annotation.name().trim().isEmpty() ? modid : annotation.name().trim();
-        String key = modid + '|' + annotation.type().name() + '|' + name;
+        String folder = folderOf(annotation.path());
+        String key = modid + '|' + annotation.type().name() + '|' + folder + '|' + name;
+        File file = fileOf(folder, name, annotation.type());
 
         if (SCOPES.containsKey(key)) {
-            throw new ConfigException("Config file '" + name + "." + annotation.type().getExtension()
-                    + "' is already registered for mod '" + modid + "'");
+            throw new ConfigException("Config file " + file.getAbsolutePath()
+                    + " is already registered for mod '" + modid + "'");
         }
 
-        File file = new File(configDirectory, name + "." + annotation.type().getExtension());
         List<Field> fields = configFields(configClass);
 
         DocumentConfigScope scope = documentScope(file, annotation.type());
@@ -140,7 +145,39 @@ public final class ConfigManager {
         }
         Configure annotation = configClass.getAnnotation(Configure.class);
         String name = annotation.name().trim().isEmpty() ? annotation.modid().trim() : annotation.name().trim();
-        return new File(configDirectory, name + "." + annotation.type().getExtension());
+        return fileOf(folderOf(annotation.path()), name, annotation.type());
+    }
+
+    /**
+     * Normalizes the folder named by {@link Configure#path()}. The value is written
+     * by hand, so both separators and a leading or trailing one are accepted; the
+     * empty result means the file sits directly in the config directory.
+     *
+     * @param path declared folder, relative to the config directory
+     * @return folder with {@code '/'} separators and no leading or trailing one
+     */
+    private static String folderOf(String path) {
+        String normalized = path.trim().replace('\\', '/');
+        int start = 0;
+        int end = normalized.length();
+        while (start < end && normalized.charAt(start) == '/') {
+            start++;
+        }
+        while (end > start && normalized.charAt(end - 1) == '/') {
+            end--;
+        }
+        return normalized.substring(start, end);
+    }
+
+    /**
+     * @param folder normalized folder, empty for the config directory itself
+     * @param name file name without extension
+     * @param type format deciding the extension
+     * @return backing file of a config, parent directories are created on write
+     */
+    private static File fileOf(String folder, String name, ConfigType type) {
+        File directory = folder.isEmpty() ? configDirectory : new File(configDirectory, folder);
+        return new File(directory, name + "." + type.getExtension());
     }
 
     /**
@@ -257,7 +294,7 @@ public final class ConfigManager {
         if (type == String[].class) {
             // {@code values} is the candidate set the entry may hold, {@code defaultValues}
             // is what gets written when the file does not provide the entry.
-            ConfigEntry.List declared = require(field, ConfigEntry.List.class);
+            ConfigEntry.StringList declared = require(field, ConfigEntry.StringList.class);
             requireDefaultsAmongValues(field, declared.defaultValues(), declared.values());
             return scope.getStringList(category, key, declared.defaultValues(), comment);
         }
@@ -401,20 +438,20 @@ public final class ConfigManager {
         count += field.isAnnotationPresent(ConfigEntry.Long.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.Double.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.Text.class) ? 1 : 0;
-        count += field.isAnnotationPresent(ConfigEntry.List.class) ? 1 : 0;
+        count += field.isAnnotationPresent(ConfigEntry.StringList.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.IntList.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.LongList.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.FloatList.class) ? 1 : 0;
         count += field.isAnnotationPresent(ConfigEntry.DoubleList.class) ? 1 : 0;
         if (count == 0) {
             throw new ConfigException("Config field " + describe(field) + " is missing a kind annotation. Add"
-                    + " exactly one of @ConfigEntry.Boolean, .Int, .Long, .Double, .Text, .List, .IntList,"
+                    + " exactly one of @ConfigEntry.Boolean, .Int, .Long, .Double, .Text, .StringList, .IntList,"
                     + " .LongList, .FloatList or .DoubleList");
         }
         if (count > 1) {
             throw new ConfigException("Config field " + describe(field) + " carries " + count
                     + " kind annotations, exactly one is allowed. Found a mix of @ConfigEntry.Boolean, .Int, .Long,"
-                    + " .Double, .Text, .List, .IntList, .LongList, .FloatList and .DoubleList");
+                    + " .Double, .Text, .StringList, .IntList, .LongList, .FloatList and .DoubleList");
         }
     }
 

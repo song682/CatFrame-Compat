@@ -46,7 +46,8 @@ public @interface Configure {
     String name() default "";
 
     /**
-     * @return file path, defaults to {@code "config"}
+     * @return file path, defaults to {@code "config"}. <br>
+     * Example input {@code mymod} will generate the {@link #name()} under the {@code mymod} folder.
      */
     String path() default "";
 }

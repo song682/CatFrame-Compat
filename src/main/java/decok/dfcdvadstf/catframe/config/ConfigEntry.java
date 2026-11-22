@@ -126,6 +126,8 @@ public @interface ConfigEntry {
     @Target({ElementType.FIELD, ElementType.TYPE})
     @interface RequiresWorldRestart {}
 
+
+
     /**
      * Overrides the entry name, which defaults to the field name.
      */
@@ -232,7 +234,7 @@ public @interface ConfigEntry {
      */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
-    @interface List {
+    @interface StringList {
 
         String[] values();
         String[] defaultValues();
@@ -240,7 +242,7 @@ public @interface ConfigEntry {
 
     /**
      * Declares a {@code double[]} entry, with the {@code values} /
-     * {@code defaultValues} split described on {@link List}.
+     * {@code defaultValues} split described on {@link StringList}.
      */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
@@ -252,7 +254,7 @@ public @interface ConfigEntry {
 
     /**
      * Declares an {@code int[]} entry, with the {@code values} /
-     * {@code defaultValues} split described on {@link List}.
+     * {@code defaultValues} split described on {@link StringList}.
      */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
@@ -264,7 +266,7 @@ public @interface ConfigEntry {
 
     /**
      * Declares a {@code float[]} entry, with the {@code values} /
-     * {@code defaultValues} split described on {@link List}.
+     * {@code defaultValues} split described on {@link StringList}.
      */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
@@ -276,7 +278,7 @@ public @interface ConfigEntry {
 
     /**
      * Declares a {@code long[]} entry, with the {@code values} /
-     * {@code defaultValues} split described on {@link List}.
+     * {@code defaultValues} split described on {@link StringList}.
      */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
