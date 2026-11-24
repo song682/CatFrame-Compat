@@ -66,7 +66,22 @@ public final class ForgeCfgFormat implements ConfigFormat {
     @Override
     public void write(File file, ConfigDocument document) throws IOException {
         Configuration configuration = new Configuration(file);
+        applyDocument(configuration, document);
+        configuration.save();
+    }
 
+    /**
+     * 将已有文档的值、默认值、注释和语言键应用到 Forge 原生配置对象。
+     * {@link net.minecraftforge.common.config.ConfigElement} 可以直接消费这些元数据，
+     * 无需另存语言键或自行实现 tooltip 翻译回退。
+     * <p>
+     * 此方法不加载或保存文件，不删除目标对象的其他条目。
+     * 目标对象是文档的快照：后续对它的编辑不会自动回写文档或配置类字段。
+     *
+     * @param configuration 接收文档的 Forge 配置对象
+     * @param document 已声明的配置文档，可由 ConfigManager.getDocument 获取
+     */
+    public static void applyDocument(Configuration configuration, ConfigDocument document) {
         for (ConfigCategoryNode category : document.getCategories()) {
             if (category.isEmpty()) {
                 continue;
@@ -75,8 +90,17 @@ public final class ForgeCfgFormat implements ConfigFormat {
                 declare(configuration, category.getQualifiedName(), entry);
             }
         }
-
-        configuration.save();
+        // 条目创建分类树后再应用元数据，避免遗漏父分类，也不额外创建没有条目的空分类。
+        for (ConfigCategoryNode category : document.getCategories()) {
+            if (!configuration.hasCategory(category.getQualifiedName())) {
+                continue;
+            }
+            ConfigCategory forgeCategory = configuration.getCategory(category.getQualifiedName());
+            forgeCategory.setLanguageKey(category.getLanguageKey());
+            if (category.hasComment()) {
+                forgeCategory.setComment(category.getComment());
+            }
+        }
     }
 
     /**
@@ -96,12 +120,14 @@ public final class ForgeCfgFormat implements ConfigFormat {
             // re-parsed against the declared kind on read.
             Property property = configuration.get(category, entry.getKey(), defaultList(entry), comment);
             property.set(list(entry.getValue()));
+            property.setLanguageKey(entry.getLanguageKey());
             return;
         }
 
         Property property = configuration.get(category, entry.getKey(), text(entry.getDefaultValue()), comment,
                 forgeType(entry.getType()));
         property.set(text(entry.getValue()));
+        property.setLanguageKey(entry.getLanguageKey());
     }
 
     private static String[] defaultList(ConfigValue entry) {

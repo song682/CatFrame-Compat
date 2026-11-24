@@ -19,6 +19,7 @@ public final class ConfigValue {
 
     private ConfigEntryType type;
     private String comment;
+    private String languageKey;
     private Object defaultValue;
     private Object value;
 
@@ -44,6 +45,23 @@ public final class ConfigValue {
 
     public String getComment() {
         return comment;
+    }
+
+    /**
+     * @return 注册时解析的语言键；未设置时沿用 Forge 的条目名称回退
+     */
+    public String getLanguageKey() {
+        return languageKey == null || languageKey.isEmpty() ? key : languageKey;
+    }
+
+    /**
+     * 只设置运行时元数据，不改变配置值或写盘状态。
+     * Forge 配置界面使用此键追加 {@code .tooltip}；翻译缺失时使用 {@link #getComment()}。
+     *
+     * @param languageKey 条目语言键，{@code null} 表示使用条目名称
+     */
+    public void setLanguageKey(String languageKey) {
+        this.languageKey = languageKey;
     }
 
     public Object getDefaultValue() {

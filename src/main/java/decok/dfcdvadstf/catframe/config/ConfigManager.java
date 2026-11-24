@@ -4,10 +4,16 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+
+import net.minecraft.launchwrapper.Launch;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -52,6 +58,9 @@ public final class ConfigManager {
 
     private static final Map<String, IConfigScope> SCOPES = new LinkedHashMap<String, IConfigScope>();
     private static final Map<Class<?>, String> KEYS = new LinkedHashMap<Class<?>, String>();
+
+    private static final boolean PRINT_KEYS = Boolean.getBoolean("gtnhlib.printkeys");
+    private static final boolean DUMP_KEYS = Boolean.getBoolean("gtnhlib.dumpkeys");
 
     private static File configDirectory;
 
@@ -108,14 +117,23 @@ public final class ConfigManager {
         }
 
         List<Field> fields = configFields(configClass);
+        ConfigEntry.LangKeyPattern langPattern = configClass.getAnnotation(ConfigEntry.LangKeyPattern.class);
+        String pattern = langPattern == null ? "config.%mod.%cat.%field" : langPattern.pattern();
+        if (!pattern.contains("%field")) {
+            throw new ConfigException("@ConfigEntry.LangKeyPattern on " + configClass.getName()
+                    + " must contain %field, found '" + pattern + "'");
+        }
 
         DocumentConfigScope scope = documentScope(file, annotation.type());
         applyDeclarations(scope, fields);
+        applyLanguageKeys(scope.getDocument(), configClass, modid, name, fields, pattern,
+                langPattern == null || langPattern.fullyQualified());
         logUndeclared(scope.getDocument(), configClass);
         scope.save();
 
         SCOPES.put(key, scope);
         KEYS.put(configClass, key);
+        reportLanguageKeys(modid, scope.getDocument());
 
         LOGGER.info("Loaded {} config from {}", configClass.getSimpleName(), file.getAbsolutePath());
     }
@@ -131,6 +149,18 @@ public final class ConfigManager {
             throw new ConfigException("Config class " + configClass.getName() + " was never registered");
         }
         return SCOPES.get(key);
+    }
+
+    /**
+     * 提供已有文档中的值、注释及语言键，所有配置格式共用这一元数据入口。
+     * 语言键在注册时生成，不依赖配置文件是否需要写盘。
+     *
+     * @param configClass 已注册的配置类
+     * @return 该配置的文档
+     * @throws ConfigException 配置类尚未注册时抛出
+     */
+    public static ConfigDocument getDocument(Class<?> configClass) {
+        return ((DocumentConfigScope) getScope(configClass)).getDocument();
     }
 
     /**
@@ -241,6 +271,131 @@ public final class ConfigManager {
             } catch (IllegalAccessException e) {
                 throw new ConfigException("Could not assign config field " + describe(field), e);
             }
+        }
+    }
+
+    /**
+     * 将语言键写入已有条目和分类节点；隐式父分类只补充内存元数据，不改变值或写盘状态。
+     * 字段上的 LangKey 覆盖条目键，类上的 LangKey 覆盖该类的分类键。
+     */
+    private static void applyLanguageKeys(ConfigDocument document, Class<?> configClass, String modid, String fileName,
+            List<Field> fields, String pattern, boolean fullyQualified) {
+        ConfigEntry.LangKey categoryOverride = configClass.getAnnotation(ConfigEntry.LangKey.class);
+        String categoryPattern = categoryLanguagePattern(pattern);
+        Set<String> categories = new LinkedHashSet<String>();
+        for (Field field : fields) {
+            String category = categoryOf(field);
+            String name = entryName(field);
+            ConfigCategoryNode node = document.find(category);
+            String categoryName = fullyQualified ? node.getQualifiedName() : node.getSimpleName();
+            node.find(name).setLanguageKey(languageKey(field.getAnnotation(ConfigEntry.LangKey.class), pattern,
+                    modid, fileName, categoryName, name));
+
+            int split = category.indexOf('.');
+            while (split >= 0) {
+                categories.add(category.substring(0, split));
+                split = category.indexOf('.', split + 1);
+            }
+            categories.add(category);
+        }
+        for (String category : categories) {
+            ConfigCategoryNode node = document.category(category);
+            String categoryName = fullyQualified ? node.getQualifiedName() : node.getSimpleName();
+            String key = languageKey(categoryOverride, categoryPattern, modid, fileName, categoryName, "");
+            // 仅含 %field 的模式无法生成分类键，保留 Forge 的限定名回退。
+            node.setLanguageKey(key.isEmpty() ? node.getQualifiedName() : key);
+        }
+    }
+
+    /**
+     * 显式键保持原样；占位符一次性展开，避免替换值中的百分号被再次解释。
+     * %field 使用解析后的配置名称，包括 Name 覆盖后的名称。
+     */
+    private static String languageKey(ConfigEntry.LangKey override, String pattern, String modid, String fileName,
+            String categoryName, String fieldName) {
+        if (override != null && !override.value().trim().isEmpty()) {
+            return override.value();
+        }
+        String[] placeholders = { "%mod", "%file", "%cat", "%field" };
+        String[] replacements = { modid, fileName, categoryName, fieldName };
+        StringBuilder key = new StringBuilder();
+        for (int index = 0; index < pattern.length();) {
+            boolean replaced = false;
+            for (int i = 0; i < placeholders.length; i++) {
+                if (pattern.startsWith(placeholders[i], index)) {
+                    key.append(replacements[i]);
+                    index += placeholders[i].length();
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced) {
+                key.append(pattern.charAt(index++));
+            }
+        }
+        return key.toString();
+    }
+
+    /**
+     * 分类模式移除全部 %field 和一个相邻点号，优先移除前方点号。
+     * 例如 %mod.%field.%cat 变为 %mod.%cat，%field.%cat 变为 %cat。
+     */
+    private static String categoryLanguagePattern(String pattern) {
+        StringBuilder result = new StringBuilder(pattern);
+        int index;
+        while ((index = result.indexOf("%field")) >= 0) {
+            int end = index + "%field".length();
+            if (index > 0 && result.charAt(index - 1) == '.') {
+                result.delete(index - 1, end);
+            } else if (end < result.length() && result.charAt(end) == '.') {
+                result.delete(index, end + 1);
+            } else {
+                result.delete(index, end);
+            }
+        }
+        return result.toString();
+    }
+
+    /**
+     * 仅成功注册的配置参与输出；同一模组的多个配置文件累计导出且去重。
+     * 导出失败只记录错误，不影响配置值加载。
+     */
+    private static void reportLanguageKeys(String modid, ConfigDocument document) {
+        if (PRINT_KEYS) {
+            for (ConfigCategoryNode category : document.getCategories()) {
+                LOGGER.info("Lang key for category {}: {}", category.getQualifiedName(), category.getLanguageKey());
+                for (ConfigValue entry : category.getEntries()) {
+                    LOGGER.info("Lang key for field {} in category {}: {}", entry.getKey(),
+                            category.getQualifiedName(), entry.getLanguageKey());
+                }
+            }
+        }
+        if (!DUMP_KEYS) {
+            return;
+        }
+        Set<String> lines = new LinkedHashSet<String>();
+        for (Class<?> configClass : KEYS.keySet()) {
+            if (!modid.equals(configClass.getAnnotation(Configure.class).modid().trim())) {
+                continue;
+            }
+            for (ConfigCategoryNode category : getDocument(configClass).getCategories()) {
+                lines.add(category.getLanguageKey() + "=");
+                for (ConfigValue entry : category.getEntries()) {
+                    lines.add(entry.getLanguageKey() + "=");
+                }
+            }
+        }
+        File home = Launch.minecraftHome;
+        if (home == null) {
+            home = configDirectory.getAbsoluteFile().getParentFile();
+        }
+        File directory = new File(home == null ? new File(".") : home, "generated-lang-keys");
+        File file = new File(directory, modid + ".txt");
+        try {
+            Files.createDirectories(directory.toPath());
+            Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
+        } catch (IOException | SecurityException e) {
+            LOGGER.error("Failed to dump lang keys for " + modid + " to " + file.getAbsolutePath(), e);
         }
     }
 

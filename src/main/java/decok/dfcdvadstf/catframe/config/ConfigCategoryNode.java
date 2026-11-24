@@ -23,6 +23,7 @@ public final class ConfigCategoryNode {
      * affect {@link #isEmpty()}.
      */
     private String comment;
+    private String languageKey;
 
     ConfigCategoryNode(String qualifiedName) {
         this.qualifiedName = qualifiedName;
@@ -30,6 +31,22 @@ public final class ConfigCategoryNode {
 
     public String getQualifiedName() {
         return qualifiedName;
+    }
+
+    /**
+     * @return 注册时解析的分类语言键；未设置时沿用 Forge 的限定名回退
+     */
+    public String getLanguageKey() {
+        return languageKey == null || languageKey.isEmpty() ? qualifiedName : languageKey;
+    }
+
+    /**
+     * 只设置运行时元数据，不影响分类是否为空或文档是否需要写盘。
+     *
+     * @param languageKey 分类语言键，{@code null} 表示使用分类限定名
+     */
+    public void setLanguageKey(String languageKey) {
+        this.languageKey = languageKey;
     }
 
     /**
