@@ -4,6 +4,13 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
+import org.tomlj.Toml;
+import org.tomlj.TomlArray;
+import org.tomlj.TomlParseError;
+import org.tomlj.TomlParseResult;
+import org.tomlj.TomlTable;
 
 import decok.dfcdvadstf.catframe.config.ConfigCategoryNode;
 import decok.dfcdvadstf.catframe.config.ConfigDocument;
@@ -19,11 +26,10 @@ import decok.dfcdvadstf.catframe.config.IConfigScope;
  * lives in {@code general} no table header is written at all and the pairs sit at
  * the top of the file.
  * <p>
- * The parser covers the subset a config file needs: basic and literal strings,
- * integers (including {@code 0x}/{@code 0o}/{@code 0b} and {@code _} separators),
- * floats, booleans, single line arrays and dotted keys. Multi line strings, inline
- * tables and arrays of tables are rejected with a clear error instead of being
- * silently misread.
+ * Parsing is delegated to TomlJ. Tables, including tables produced by dotted keys
+ * and inline tables, are flattened into category names. Arrays containing tables
+ * and date/time values are rejected because the config document model has no
+ * corresponding entry kind.
  */
 public final class TomlConfigFormat implements ConfigFormat {
 
@@ -34,55 +40,26 @@ public final class TomlConfigFormat implements ConfigFormat {
             return;
         }
 
-        String content = ConfigFiles.read(file);
-        String[] lines = content.split("\r?\n");
-        String currentCategory = IConfigScope.GENERAL;
+        TomlParseResult result = Toml.parse(ConfigFiles.read(file));
+        if (result.hasErrors()) {
+            StringBuilder message = new StringBuilder("Malformed TOML in ")
+                    .append(file.getAbsolutePath()).append(':');
+            for (TomlParseError error : result.errors()) {
+                message.append(ConfigFiles.newline()).append("  ").append(error);
+            }
+            throw new ConfigException(message.toString());
+        }
 
-        for (int i = 0; i < lines.length; i++) {
-            String line = stripComment(lines[i]).trim();
-            if (line.isEmpty()) {
+        for (Map.Entry<List<String>, Object> entry : result.entryPathSet()) {
+            List<String> path = entry.getKey();
+            if (path.isEmpty()) {
                 continue;
             }
-
-            if (line.charAt(0) == '[') {
-                currentCategory = parseTableHeader(line, file);
-                continue;
-            }
-
-            int separator = findKeyValueSeparator(line);
-            if (separator < 0) {
-                throw new ConfigException(
-                        "Malformed TOML line in " + file.getAbsolutePath() + ": " + line);
-            }
-
-            String rawKey = line.substring(0, separator).trim();
-            String valueText = line.substring(separator + 1).trim();
-
-            if (valueText.startsWith("[") && bracketBalance(valueText) > 0) {
-                StringBuilder joined = new StringBuilder(valueText);
-                while (i + 1 < lines.length && bracketBalance(joined.toString()) > 0) {
-                    i++;
-                    String next = stripComment(lines[i]).trim();
-                    if (!next.isEmpty()) {
-                        joined.append(' ').append(next);
-                    }
-                }
-                valueText = joined.toString();
-            }
-
-            boolean quotedKey = rawKey.startsWith("\"") || rawKey.startsWith("'");
-            String key = unquoteKey(rawKey);
-            String category = currentCategory;
-            String entryKey = key;
-
-            int dot = quotedKey ? -1 : key.lastIndexOf('.');
-            if (dot > 0) {
-                String prefix = key.substring(0, dot);
-                category = IConfigScope.GENERAL.equals(currentCategory) ? prefix : currentCategory + "." + prefix;
-                entryKey = key.substring(dot + 1);
-            }
-
-            document.putRawValue(category, entryKey, parseValue(valueText, file));
+            String key = path.get(path.size() - 1);
+            String category = path.size() == 1
+                    ? IConfigScope.GENERAL
+                    : String.join(".", path.subList(0, path.size() - 1));
+            document.putRawValue(category, key, convertValue(entry.getValue(), file));
         }
     }
 
@@ -113,299 +90,27 @@ public final class TomlConfigFormat implements ConfigFormat {
         ConfigFiles.write(file, out.toString());
     }
 
-    private static String parseTableHeader(String line, File file) {
-        if (line.startsWith("[[")) {
-            throw new ConfigException(
-                    "Arrays of tables are not supported in config file " + file.getAbsolutePath() + ": " + line);
-        }
-        int close = line.lastIndexOf(']');
-        if (close < 0) {
-            throw new ConfigException("Malformed TOML table header in " + file.getAbsolutePath() + ": " + line);
-        }
-        String name = line.substring(1, close).trim();
-        if (name.isEmpty()) {
-            throw new ConfigException("Empty TOML table name in " + file.getAbsolutePath());
-        }
-        StringBuilder normalized = new StringBuilder();
-        for (String part : name.split("\\.")) {
-            if (normalized.length() > 0) {
-                normalized.append('.');
+    private static Object convertValue(Object value, File file) {
+        if (value instanceof TomlArray) {
+            List<Object> values = new ArrayList<Object>();
+            for (Object element : ((TomlArray) value).toList()) {
+                if (element instanceof TomlTable) {
+                    throw new ConfigException(
+                            "Arrays of TOML tables are not supported in config file " + file.getAbsolutePath());
+                }
+                values.add(convertValue(element, file));
             }
-            normalized.append(unquoteKey(part.trim()));
-        }
-        return normalized.toString();
-    }
-
-    private static String unquoteKey(String rawKey) {
-        if (rawKey.length() < 2) {
-            return rawKey;
-        }
-        char first = rawKey.charAt(0);
-        if (first == '"' && rawKey.charAt(rawKey.length() - 1) == '"') {
-            return unescapeBasic(rawKey.substring(1, rawKey.length() - 1));
-        }
-        if (first == '\'' && rawKey.charAt(rawKey.length() - 1) == '\'') {
-            return rawKey.substring(1, rawKey.length() - 1);
-        }
-        return rawKey;
-    }
-
-    private static Object parseValue(String text, File file) {
-        if (text.isEmpty()) {
-            throw new ConfigException("Missing TOML value in " + file.getAbsolutePath());
-        }
-        char first = text.charAt(0);
-        if (first == '"') {
-            return parseBasicString(text, file);
-        }
-        if (first == '\'') {
-            return parseLiteralString(text, file);
-        }
-        if (first == '[') {
-            return parseArray(text, file);
-        }
-        if (first == '{') {
-            throw new ConfigException(
-                    "Inline TOML tables are not supported in config file " + file.getAbsolutePath());
-        }
-        if ("true".equals(text)) {
-            return Boolean.TRUE;
-        }
-        if ("false".equals(text)) {
-            return Boolean.FALSE;
-        }
-        return parseNumber(text, file);
-    }
-
-    private static String parseBasicString(String text, File file) {
-        int end = text.lastIndexOf('"');
-        if (end <= 0) {
-            throw new ConfigException("Unterminated TOML string in " + file.getAbsolutePath() + ": " + text);
-        }
-        return unescapeBasic(text.substring(1, end));
-    }
-
-    private static String parseLiteralString(String text, File file) {
-        int end = text.lastIndexOf('\'');
-        if (end <= 0) {
-            throw new ConfigException("Unterminated TOML string in " + file.getAbsolutePath() + ": " + text);
-        }
-        return text.substring(1, end);
-    }
-
-    private static Object parseArray(String text, File file) {
-        int close = text.lastIndexOf(']');
-        if (close < 0) {
-            throw new ConfigException("Unterminated TOML array in " + file.getAbsolutePath() + ": " + text);
-        }
-        String body = text.substring(1, close).trim();
-        List<Object> values = new ArrayList<Object>();
-        if (body.isEmpty()) {
             return values;
         }
-        for (String part : splitTopLevel(body)) {
-            String element = part.trim();
-            if (element.isEmpty()) {
-                continue;
-            }
-            values.add(parseValue(element, file));
-        }
-        return values;
-    }
-
-    private static Object parseNumber(String text, File file) {
-        String normalized = text.replace("_", "");
-        try {
-            if (normalized.startsWith("0x") || normalized.startsWith("0X")) {
-                return Long.parseLong(normalized.substring(2), 16);
-            }
-            if (normalized.startsWith("0o") || normalized.startsWith("0O")) {
-                return Long.parseLong(normalized.substring(2), 8);
-            }
-            if (normalized.startsWith("0b") || normalized.startsWith("0B")) {
-                return Long.parseLong(normalized.substring(2), 2);
-            }
-            if (normalized.indexOf('.') >= 0 || normalized.indexOf('e') >= 0 || normalized.indexOf('E') >= 0) {
-                return Double.valueOf(normalized);
-            }
-            return Long.valueOf(normalized);
-        } catch (NumberFormatException e) {
+        if (value instanceof TomlTable) {
             throw new ConfigException(
-                    "Unsupported TOML value in " + file.getAbsolutePath() + ": " + text, e);
+                    "TOML tables must be represented as categories in config file " + file.getAbsolutePath());
         }
-    }
-
-    private static String stripComment(String line) {
-        boolean inBasic = false;
-        boolean inLiteral = false;
-        boolean escaped = false;
-        for (int i = 0; i < line.length(); i++) {
-            char c = line.charAt(i);
-            if (escaped) {
-                escaped = false;
-                continue;
-            }
-            if (inBasic) {
-                if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inBasic = false;
-                }
-            } else if (inLiteral) {
-                if (c == '\'') {
-                    inLiteral = false;
-                }
-            } else if (c == '"') {
-                inBasic = true;
-            } else if (c == '\'') {
-                inLiteral = true;
-            } else if (c == '#') {
-                return line.substring(0, i);
-            }
+        if (value instanceof String || value instanceof Boolean || value instanceof Number) {
+            return value;
         }
-        return line;
-    }
-
-    private static int findKeyValueSeparator(String line) {
-        boolean inBasic = false;
-        boolean inLiteral = false;
-        boolean escaped = false;
-        for (int i = 0; i < line.length(); i++) {
-            char c = line.charAt(i);
-            if (escaped) {
-                escaped = false;
-                continue;
-            }
-            if (inBasic) {
-                if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inBasic = false;
-                }
-            } else if (inLiteral) {
-                if (c == '\'') {
-                    inLiteral = false;
-                }
-            } else if (c == '"') {
-                inBasic = true;
-            } else if (c == '\'') {
-                inLiteral = true;
-            } else if (c == '=') {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static int bracketBalance(String text) {
-        int balance = 0;
-        boolean inBasic = false;
-        boolean inLiteral = false;
-        boolean escaped = false;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (escaped) {
-                escaped = false;
-                continue;
-            }
-            if (inBasic) {
-                if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inBasic = false;
-                }
-            } else if (inLiteral) {
-                if (c == '\'') {
-                    inLiteral = false;
-                }
-            } else if (c == '"') {
-                inBasic = true;
-            } else if (c == '\'') {
-                inLiteral = true;
-            } else if (c == '[') {
-                balance++;
-            } else if (c == ']') {
-                balance--;
-            }
-        }
-        return balance;
-    }
-
-    private static List<String> splitTopLevel(String body) {
-        List<String> parts = new ArrayList<String>();
-        StringBuilder current = new StringBuilder();
-        boolean inBasic = false;
-        boolean inLiteral = false;
-        boolean escaped = false;
-        for (int i = 0; i < body.length(); i++) {
-            char c = body.charAt(i);
-            if (escaped) {
-                current.append(c);
-                escaped = false;
-                continue;
-            }
-            if (inBasic) {
-                current.append(c);
-                if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inBasic = false;
-                }
-            } else if (inLiteral) {
-                current.append(c);
-                if (c == '\'') {
-                    inLiteral = false;
-                }
-            } else if (c == '"') {
-                inBasic = true;
-                current.append(c);
-            } else if (c == '\'') {
-                inLiteral = true;
-                current.append(c);
-            } else if (c == ',') {
-                parts.add(current.toString());
-                current.setLength(0);
-            } else {
-                current.append(c);
-            }
-        }
-        if (current.length() > 0) {
-            parts.add(current.toString());
-        }
-        return parts;
-    }
-
-    private static String unescapeBasic(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c != '\\' || i + 1 >= text.length()) {
-                out.append(c);
-                continue;
-            }
-            char next = text.charAt(++i);
-            switch (next) {
-                case 'n':
-                    out.append('\n');
-                    break;
-                case 'r':
-                    out.append('\r');
-                    break;
-                case 't':
-                    out.append('\t');
-                    break;
-                case '"':
-                    out.append('"');
-                    break;
-                case '\\':
-                    out.append('\\');
-                    break;
-                default:
-                    out.append('\\').append(next);
-                    break;
-            }
-        }
-        return out.toString();
+        throw new ConfigException("Unsupported TOML value type " + value.getClass().getName()
+                + " in config file " + file.getAbsolutePath());
     }
 
     private static void appendComment(StringBuilder out, String comment) {

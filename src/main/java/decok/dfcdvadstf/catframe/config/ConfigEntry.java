@@ -1,5 +1,7 @@
 package decok.dfcdvadstf.catframe.config;
 
+import com.google.common.annotations.Beta;
+
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -28,6 +30,7 @@ import java.lang.annotation.Target;
  * rejects a mismatch instead of silently converting.
  */
 @Documented
+@Beta
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 public @interface ConfigEntry {
@@ -132,16 +135,6 @@ public @interface ConfigEntry {
      * for fields with {@link LangKey}. <br>
      * The generated keys can be printed to log by setting the {@code -Dgtnhlib.printkeys=true} JVM flag or dumped to a
      * file in the base minecraft directory by setting the {@code -Dgtnhlib.dumpkeys=true} JVM flag.
-     * <p>
-     * {@code %file} 使用 {@link Configure#name()} 解析后的无扩展名文件名，留空时使用 modid；
-     * {@code %field} 使用解析后的配置条目名，包括 {@link Name} 覆盖后的名称。
-     * 占位符可重复出现，替换结果保持大小写且不会再次展开。
-     * 分类键移除所有 {@code %field} 及一个相邻点号；仅含 {@code %field} 的模式
-     * 保留分类限定名回退。未添加此注解时，自动键使用 {@code config.%mod.%cat.%field}，
-     * 其中分类名为完整限定名。
-     * <p>
-     * 导出路径为 {@code generated-lang-keys/<modid>.txt}，每行 {@code key=}；
-     * 同一模组的多个已注册配置累计输出并去重，包含显式覆盖后的键。
      * <pre>
      * &#64;Configure(modid = "example", type = ConfigType.JSON, name = "client")
      * &#64;ConfigEntry.LangKeyPattern(pattern = "%mod.%file.%cat.%field", fullyQualified = true)
@@ -185,8 +178,6 @@ public @interface ConfigEntry {
     @Retention(RetentionPolicy.RUNTIME)
     @Target({ElementType.FIELD, ElementType.TYPE})
     @interface RequiresWorldRestart {}
-
-
 
     /**
      * Overrides the entry name, which defaults to the field name.

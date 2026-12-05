@@ -100,6 +100,11 @@ dependencies {
         implementation "curse.maven:MysteriumLib-645051:3963822"
     }
 
+    testImplementation 'junit:junit:4.13.2'
+
+    // TOML parser bundled into the mod jar; no runtime download or separate mod required.
+    includeCompile "org.tomlj:tomlj:${project.tomlj_version}"
+
     // NEI tooltip bridge (compact/nei): compile-time link to the NEI container-tooltip
     // API and CodeChickenLib's line-handler protocol. Runtime presence is gated by
     // CompactBase.isNEIInstalled(), so the bridge classes are only loaded when
@@ -223,10 +228,19 @@ processResources {
 
 if (project.enableUsingMixin.toBoolean()) {
     apply from: 'mixin.gradle'
-} else {
-    jar {
-        from {
-            configurations.includeCompile.collect { it.isDirectory() ? it : zipTree(it) }
+}
+
+jar {
+    from {
+        configurations.includeCompile.collect { archive ->
+            archive.isDirectory() ? archive : zipTree(archive).matching {
+                exclude 'META-INF/MANIFEST.MF'
+                exclude 'META-INF/*.SF'
+                exclude 'META-INF/*.RSA'
+                exclude 'META-INF/*.DSA'
+                exclude 'module-info.class'
+                exclude 'META-INF/versions/*/module-info.class'
+            }
         }
     }
 }

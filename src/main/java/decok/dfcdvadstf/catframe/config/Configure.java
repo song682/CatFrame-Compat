@@ -1,5 +1,7 @@
 package decok.dfcdvadstf.catframe.config;
 
+import com.google.common.annotations.Beta;
+
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -25,6 +27,8 @@ import java.lang.annotation.Target;
  * }
  * </pre>
  */
+
+@Beta
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
@@ -46,8 +50,14 @@ public @interface Configure {
     String name() default "";
 
     /**
-     * @return file path, defaults to {@code "config"}. <br>
-     * Example input {@code mymod} will generate the {@link #name()} under the {@code mymod} folder.
+     * @return file path, defaults to {@code "config"}.
+     * <br>
+     * Example:
+     * {@code path = "mymod/default"} will generate the {@link #name()} config files in the {@code .minecraft/(optionalsub/)config/mymod/default/} folder.
      */
     String path() default "";
+
+    boolean categoryCulling() default true;
+
+    String[] migration() default {};
 }
