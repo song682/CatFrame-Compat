@@ -30,7 +30,7 @@ public enum Mixins implements IMixins {
             .addClientMixins(
                 "itemphysic.MixinItemPhysics"
             )
-            .setApplyIf(CompactBase::isItemPhysicInstalled)
+            .setApplyIf(() -> CompactBase.isItemPhysicInstalled())
             .setPhase(Phase.LATE)
     ),
 

@@ -1,7 +1,7 @@
 package decok.dfcdvadstf.catframe.ui.extended.adapter;
 
 import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
-import decok.dfcdvadstf.catframe.ui.components.AbstractComponent;
+import decok.dfcdvadstf.catframe.ui.components.AbstractWidget;
 import decok.dfcdvadstf.catframe.ui.components.events.GuiEventListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -12,7 +12,7 @@ import net.minecraft.client.gui.GuiButton;
  * Used for transitional compatibility in the Tab system.
  * </p>
  */
-public class GuiButtonAdapter extends AbstractComponent {
+public class GuiButtonAdapter extends AbstractWidget {
 
     private final GuiButton delegate;
 
