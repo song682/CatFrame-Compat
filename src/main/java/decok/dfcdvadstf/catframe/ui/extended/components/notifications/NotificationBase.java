@@ -1,7 +1,7 @@
 package decok.dfcdvadstf.catframe.ui.extended.components.notifications;
 
 import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
-import decok.dfcdvadstf.catframe.ui.components.AbstractComponent;
+import decok.dfcdvadstf.catframe.ui.components.AbstractWidget;
 import decok.dfcdvadstf.catframe.ui.overlay.Overlay;
 import decok.dfcdvadstf.catframe.ui.overlay.OverlayContext;
 import decok.dfcdvadstf.catframe.ui.overlay.ScreenAnchor;
@@ -33,7 +33,7 @@ import decok.dfcdvadstf.catframe.ui.overlay.ScreenAnchor;
  * NotificationManager.show(n);
  * }</pre>
  */
-public class NotificationBase extends AbstractComponent implements Notification, Overlay {
+public class NotificationBase extends AbstractWidget implements Notification, Overlay {
 
     // ──── Default colour constants (mirrors Notification interface) ────
 

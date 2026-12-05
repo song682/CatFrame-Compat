@@ -3,7 +3,7 @@ package decok.dfcdvadstf.catframe.ui.extended.components.notifications;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
-import decok.dfcdvadstf.catframe.ui.components.AbstractComponent;
+import decok.dfcdvadstf.catframe.ui.components.AbstractWidget;
 import decok.dfcdvadstf.catframe.ui.overlay.Overlay;
 import decok.dfcdvadstf.catframe.ui.overlay.OverlayContext;
 import decok.dfcdvadstf.catframe.ui.overlay.OverlayManager;
@@ -36,7 +36,7 @@ import decok.dfcdvadstf.catframe.ui.overlay.ScreenAnchor;
  * </p>
  */
 @SideOnly(Side.CLIENT)
-public final class NotificationOverlay extends AbstractComponent implements Overlay {
+public final class NotificationOverlay extends AbstractWidget implements Overlay {
 
     /** Singleton instance. / 单例实例。 */
     public static final NotificationOverlay INSTANCE = new NotificationOverlay();
