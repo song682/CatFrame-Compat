@@ -1,0 +1,39 @@
+{
+    "sources": [
+        {
+            "type": "minecraft:directory",
+            "source": "gui",
+            "prefix": "gui/"
+        },
+        {
+            "type": "minecraft:directory",
+            "source": "gui/sprites/tabs",
+            "prefix": "gui/sprites/tabs/"
+        },
+        {
+            "type": "minecraft:directory",
+            "source": "gui/sprites/toast",
+            "prefix": "gui/sprites/toast/"
+        },
+        {
+            "type": "minecraft:directory",
+            "source": "gui/sprites/toast/icons",
+            "prefix": "gui/sprites/toast/icons/"
+        },
+        {
+            "type": "minecraft:directory",
+            "source": "gui/sprites/tooltips",
+            "prefix": "gui/sprites/tooltips/"
+        },
+        {
+            "type": "minecraft:directory",
+            "source": "gui/sprites/widgets",
+            "prefix": "gui/sprites/widgets/"
+        },
+        {
+            "type": "minecraft:directory",
+            "source": "gui/widgets_extend",
+            "prefix": "gui/widgets_extend/"
+        }
+    ]
+}

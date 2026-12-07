@@ -2,6 +2,10 @@ package decok.dfcdvadstf.catframe.ui.extended.components;
 
 import net.minecraft.util.ResourceLocation;
 
+/**
+ * This is a class contains a secret state for widget sprites.
+ */
+
 public class WidgetSpriteStateResident {
 
     private final ResourceLocation enabled;
@@ -32,9 +36,9 @@ public class WidgetSpriteStateResident {
 
     public ResourceLocation get(boolean isSelected, boolean hoverOrFocused) {
         if (isSelected) {
-            return hoverOrFocused ? this.selected : this.selectedHighlighted;
+            return hoverOrFocused ? this.selectedHighlighted : this.selected;
         } else {
-            return hoverOrFocused ? this.enabled : this.highlighted;
+            return hoverOrFocused ? this.highlighted : this.enabled;
         }
     }
 }
