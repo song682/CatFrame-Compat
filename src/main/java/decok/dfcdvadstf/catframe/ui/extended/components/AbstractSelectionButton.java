@@ -23,19 +23,40 @@ public abstract class AbstractSelectionButton extends AbstractButton {
     private final OnSelectionChanged onSelectionChanged;
 
     /**
-     * Creates a selection button with an explicit initial state.
+     * Creates a selection button without a message and with an explicit initial
+     * state.
      */
-    protected AbstractSelectionButton(int x, int y, int width, int height, Text message,
+    protected AbstractSelectionButton(int x, int y, int width, int height,
                                       boolean selected, @Nullable OnSelectionChanged onSelectionChanged) {
-        super(x, y, width, height, message);
+        super(x, y, width, height);
         this.selected = selected;
         this.onSelectionChanged = onSelectionChanged;
     }
 
     /**
-     * Creates an initially unselected selection button.
+     * Creates an initially unselected selection button without a message.
      */
-    protected AbstractSelectionButton(int x, int y, int width, int height, Text message,
+    protected AbstractSelectionButton(int x, int y, int width, int height,
+                                      @Nullable OnSelectionChanged onSelectionChanged) {
+        this(x, y, width, height, false, onSelectionChanged);
+    }
+
+    /**
+     * Creates a selection button with an optional message and an explicit initial
+     * state.
+     */
+    protected AbstractSelectionButton(int x, int y, int width, int height, @Nullable Text message,
+                                      boolean selected, @Nullable OnSelectionChanged onSelectionChanged) {
+        this(x, y, width, height, selected, onSelectionChanged);
+        if (message != null) {
+            setMessage(message);
+        }
+    }
+
+    /**
+     * Creates an initially unselected selection button with an optional message.
+     */
+    protected AbstractSelectionButton(int x, int y, int width, int height, @Nullable Text message,
                                       @Nullable OnSelectionChanged onSelectionChanged) {
         this(x, y, width, height, message, false, onSelectionChanged);
     }
