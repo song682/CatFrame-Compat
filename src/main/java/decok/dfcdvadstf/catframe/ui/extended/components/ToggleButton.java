@@ -1,8 +1,8 @@
 package decok.dfcdvadstf.catframe.ui.extended.components;
 
+import decok.dfcdvadstf.catframe.resources.TextureLocation;
 import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
 import decok.dfcdvadstf.catframe.ui.Text;
-import decok.dfcdvadstf.catframe.ui.components.AbstractButton;
 import decok.dfcdvadstf.catframe.ui.components.WidgetSprites;
 import decok.dfcdvadstf.catframe.ui.util.TextureStretching;
 import net.minecraft.client.Minecraft;
@@ -13,28 +13,28 @@ import javax.annotation.Nullable;
 
 /**
  * <p>
- * 开关按钮组件 —— 继承 {@link AbstractButton} 的布尔切换控件。<br>
+ * 开关按钮组件 —— 继承 {@link AbstractSelectionButton} 的布尔切换控件。<br>
  * 使用 CatFrame 四态开关纹理（未开启/开启 × 普通/高亮），左侧显示标签文本，
  * 右侧显示开关；点击在开/关之间切换并回调。
  * </p>
  * <p>
  * Toggle button component — a boolean toggle widget extending
- * {@link AbstractButton}.<br>
+ * {@link AbstractSelectionButton}.<br>
  * Renders the CatFrame four-state toggle textures (off/on × normal/highlighted)
  * with the label on the left and the switch on the right; clicking toggles
  * between on/off and fires the callback.
  * </p>
  */
-public class ToggleButton extends AbstractButton {
+public class ToggleButton extends AbstractSelectionButton {
 
-    private static final ResourceLocation TOGGLE_TEXTURE = new ResourceLocation("catframe",
-            "textures/gui/widgets_extend/toggle_swticher.png");
-    private static final ResourceLocation TOGGLE_HIGHLIGHTED_TEXTURE = new ResourceLocation("catframe",
-            "textures/gui/widgets_extend/toggle_swticher_highlighted.png");
-    private static final ResourceLocation TOGGLE_TOGGLED_TEXTURE = new ResourceLocation("catframe",
-            "textures/gui/widgets_extend/toggle_swticher_toggled.png");
-    private static final ResourceLocation TOGGLE_TOGGLED_HIGHLIGHTED_TEXTURE = new ResourceLocation("catframe",
-            "textures/gui/widgets_extend/toggle_swticher_toggled_highlighted.png");
+    private static final ResourceLocation TOGGLE_TEXTURE = TextureLocation.set("catframe",
+            "gui/widgets_extend/toggle_swticher").build();
+    private static final ResourceLocation TOGGLE_HIGHLIGHTED_TEXTURE = TextureLocation.set("catframe",
+            "gui/widgets_extend/toggle_swticher_highlighted").build();
+    private static final ResourceLocation TOGGLE_TOGGLED_TEXTURE = TextureLocation.set("catframe",
+            "gui/widgets_extend/toggle_swticher_toggled").build();
+    private static final ResourceLocation TOGGLE_TOGGLED_HIGHLIGHTED_TEXTURE = TextureLocation.set("catframe",
+            "gui/widgets_extend/toggle_swticher_toggled_highlighted").build();
 
     /**
      * 四态开关精灵 —— 与开启 / 关闭 × 普通 / 高亮一一对应：enabled / disabled
@@ -63,10 +63,6 @@ public class ToggleButton extends AbstractButton {
     /** Margin between the label and the switch / 标签与开关之间的边距 */
     private static final int LABEL_MARGIN = 8;
 
-    private boolean selected;
-    @Nullable
-    private final OnToggle onToggle;
-
     /**
      * Creates a toggle button with the given label and initial state.
      * <p>
@@ -79,41 +75,11 @@ public class ToggleButton extends AbstractButton {
      * @param height   widget height / 组件高度
      * @param message  label text / 标签文本
      * @param selected initial toggle state / 初始开关状态
-     * @param onToggle state-change callback, or {@code null} / 状态变更回调，可为 null
+     * @param onSelectionChanged state-change callback, or {@code null} / 状态变更回调，可为 null
      */
     public ToggleButton(int x, int y, int width, int height, Text message,
-            boolean selected, @Nullable OnToggle onToggle) {
-        super(x, y, width, height, message);
-        this.selected = selected;
-        this.onToggle = onToggle;
-    }
-
-    @Override
-    public void onPress() {
-        this.selected = !this.selected;
-        if (onToggle != null) {
-            onToggle.onToggle(this, this.selected);
-        }
-    }
-
-    /**
-     * Returns whether the toggle is currently on.
-     * <p>
-     * 返回开关当前是否开启。
-     * </p>
-     */
-    public boolean selected() {
-        return this.selected;
-    }
-
-    /**
-     * Sets the toggle state programmatically (without firing the callback).
-     * <p>
-     * 以编程方式设置开关状态（不触发回调）。
-     * </p>
-     */
-    public void setSelected(boolean selected) {
-        this.selected = selected;
+            boolean selected, @Nullable OnSelectionChanged onSelectionChanged) {
+        super(x, y, width, height, message, selected, onSelectionChanged);
     }
 
     @Override
@@ -133,23 +99,12 @@ public class ToggleButton extends AbstractButton {
         // as hoveredOrFocused).
         // 开关 — 右对齐，垂直居中。纹理由四态精灵集合按 selected（作为 active）
         // 与悬停 / 聚焦（作为 hoveredOrFocused）选择。
-        ResourceLocation tex = SPRITES.get(this.selected, this.isHovered || this.focused);
+        ResourceLocation tex = SPRITES.get(selected(), this.isHovered || this.focused);
         int switchX = x + width - LABEL_MARGIN - TOGGLE_W;
         int switchY = y + (height - TOGGLE_H) / 2;
 
         // 16x8 独立纹理按整数倍（2 倍）放大绘制。
         // 16x8 standalone texture upscaled by an integer factor (2x).
         TextureStretching.drawStatic(tex, switchX, switchY, TOGGLE_W, TOGGLE_H, TOGGLE_TEX_W, TOGGLE_TEX_H, this.alpha);
-    }
-
-    /**
-     * Callback invoked when the toggle state changes.
-     * <p>
-     * 开关状态变化时调用的回调。
-     * </p>
-     */
-    @FunctionalInterface
-    public interface OnToggle {
-        void onToggle(ToggleButton button, boolean selected);
     }
 }

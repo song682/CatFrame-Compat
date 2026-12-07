@@ -3,6 +3,7 @@ package decok.dfcdvadstf.catframe.ui.extended.components;
 import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
 import decok.dfcdvadstf.catframe.ui.Text;
 import decok.dfcdvadstf.catframe.ui.components.AbstractButton;
+import decok.dfcdvadstf.catframe.ui.components.WidgetSprites;
 import decok.dfcdvadstf.catframe.ui.util.TextureStretching;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -11,8 +12,8 @@ import net.minecraft.util.ResourceLocation;
 import javax.annotation.Nullable;
 
 /**
- * Base class for buttons that retain a selected state and render selection-aware
- * sprites. Subclasses supply their own {@link WidgetSpriteStateResident} and
+ * Base class for buttons with transient selection state and selection-aware
+ * sprites. Subclasses supply their own {@link WidgetSprites} and
  * icon dimensions through {@link #renderSelection}.
  */
 public abstract class AbstractSelectionButton extends AbstractButton {
@@ -74,7 +75,7 @@ public abstract class AbstractSelectionButton extends AbstractButton {
      * right.
      */
     protected void renderSelection(GuiGraphicsExtractor graphics,
-                                   WidgetSpriteStateResident sprites,
+                                   WidgetSprites sprites,
                                    int spriteWidth, int spriteHeight,
                                    int textureWidth, int textureHeight,
                                    int spacing) {
