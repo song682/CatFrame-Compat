@@ -17,4 +17,4 @@ jobs:
       mod_archives_name: 'CatFrameCompat'
       mc_version: '1.7.10'
       modrinth-project: ${{ secrets.MODRINTH_PROJECT_ID }}
-    secrets: inherit
+      secrets: inherit
