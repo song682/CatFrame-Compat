@@ -48,7 +48,7 @@ public class SelectionButton extends AbstractSelectionButton {
 
     @Override
     protected void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-        renderSelection(graphics, getSprites(),
+        this.renderSelection(graphics, getSprites(),
                 SPRITE_SIZE, SPRITE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, SPACING);
     }
 }

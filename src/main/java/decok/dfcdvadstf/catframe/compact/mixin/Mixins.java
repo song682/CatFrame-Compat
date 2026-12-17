@@ -5,6 +5,8 @@ import com.gtnewhorizon.gtnhmixins.builders.MixinBuilder;
 import decok.dfcdvadstf.catframe.CompatConfig;
 import decok.dfcdvadstf.catframe.compact.CompactBase;
 
+import javax.annotation.Nonnull;
+
 public enum Mixins implements IMixins {
 
     PINEAPPLE_TAGS(
@@ -71,6 +73,7 @@ public enum Mixins implements IMixins {
         this.builder = builder;
     }
 
+    @Nonnull
     @Override
     public MixinBuilder getBuilder() {
         return builder;

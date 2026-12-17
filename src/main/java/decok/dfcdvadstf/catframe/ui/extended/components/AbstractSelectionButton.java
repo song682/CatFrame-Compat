@@ -4,7 +4,6 @@ import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
 import decok.dfcdvadstf.catframe.ui.Text;
 import decok.dfcdvadstf.catframe.ui.components.AbstractButton;
 import decok.dfcdvadstf.catframe.ui.components.WidgetSprites;
-import decok.dfcdvadstf.catframe.ui.util.TextureStretching;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.util.ResourceLocation;
@@ -103,7 +102,7 @@ public abstract class AbstractSelectionButton extends AbstractButton {
         ResourceLocation texture = sprites.get(this.selected, this.isHovered || this.focused);
         int spriteX = this.x;
         int spriteY = this.y + (this.height - spriteHeight) / 2;
-        TextureStretching.drawStatic(texture, spriteX, spriteY,
+        graphics.drawStatic(texture, spriteX, spriteY,
                 spriteWidth, spriteHeight, textureWidth, textureHeight, this.alpha);
 
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;

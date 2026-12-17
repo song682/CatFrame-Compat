@@ -4,7 +4,6 @@ import decok.dfcdvadstf.catframe.resources.TextureLocation;
 import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
 import decok.dfcdvadstf.catframe.ui.Text;
 import decok.dfcdvadstf.catframe.ui.components.WidgetSprites;
-import decok.dfcdvadstf.catframe.ui.util.TextureStretching;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.util.ResourceLocation;
@@ -105,6 +104,6 @@ public class ToggleButton extends AbstractSelectionButton {
 
         // 16x8 独立纹理按整数倍（2 倍）放大绘制。
         // 16x8 standalone texture upscaled by an integer factor (2x).
-        TextureStretching.drawStatic(tex, switchX, switchY, TOGGLE_W, TOGGLE_H, TOGGLE_TEX_W, TOGGLE_TEX_H, this.alpha);
+        graphics.drawStatic(tex, switchX, switchY, TOGGLE_W, TOGGLE_H, TOGGLE_TEX_W, TOGGLE_TEX_H, this.alpha);
     }
 }
