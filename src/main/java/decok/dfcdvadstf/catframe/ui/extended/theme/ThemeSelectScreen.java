@@ -6,7 +6,6 @@ import decok.dfcdvadstf.catframe.CompatConfig;
 import decok.dfcdvadstf.catframe.ui.GuiDrawing;
 import decok.dfcdvadstf.catframe.ui.Text;
 import decok.dfcdvadstf.catframe.ui.extended.ScreenExtended;
-import decok.dfcdvadstf.catframe.ui.util.TextureStretching;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.util.ResourceLocation;
@@ -192,7 +191,7 @@ public class ThemeSelectScreen extends ScreenExtended {
                 rowTex = resolveTexture(ThemeKeys.Textures.SELECTION_HIGHLIGHTED);
             }
             if (rowTex != null) {
-                TextureStretching.drawTiled(rowTex, listX, rowY, listW, ROW_H - 1,
+                drawTiled(rowTex, listX, rowY, listW, ROW_H - 1,
                         SELECTION_TILE, SELECTION_TILE);
             }
 
@@ -222,13 +221,13 @@ public class ThemeSelectScreen extends ScreenExtended {
         int trackX = listX + listW - SCROLLBAR_W;
         ResourceLocation trackTex = resolveTexture(ThemeKeys.Textures.SCROLL_TRACK);
         if (trackTex != null) {
-            TextureStretching.drawAutoNinePatch(trackTex, trackX, listY, SCROLLBAR_W, listH, 6, 32, 1);
+            drawAutoNinePatch(trackTex, trackX, listY, SCROLLBAR_W, listH, 6, 32, 1);
         }
         int thumbH = Math.max(12, listH * visible / themeIds.size());
         int thumbY = listY + (listH - thumbH) * scrollOffset / maxOffset;
         ResourceLocation thumbTex = resolveTexture(ThemeKeys.Textures.SCROLL_SCROLLER);
         if (thumbTex != null) {
-            TextureStretching.drawAutoNinePatch(thumbTex, trackX, thumbY, SCROLLBAR_W, thumbH, 6, 32, 1);
+            drawAutoNinePatch(thumbTex, trackX, thumbY, SCROLLBAR_W, thumbH, 6, 32, 1);
         }
     }
 
@@ -310,12 +309,12 @@ public class ThemeSelectScreen extends ScreenExtended {
             int tabX = left + i * (tabW + 2);
             ResourceLocation tabTex = tabTextures[i];
             if (tabTex != null) {
-                TextureStretching.drawNinePatch(tabTex, tabX, y, tabW, tabH, 2, 2, 2, 2, 130, 24);
+                drawNinePatch(tabTex, tabX, y, tabW, tabH, 2, 2, 2, 2, 130, 24);
                 if (i == 0) {
                     // Selected tab covers the bar with the panel background (mirrors TabButton).
                     ResourceLocation panelBg = texFor(theme, ThemeKeys.Textures.PANEL_BACKGROUND);
                     if (panelBg != null) {
-                        TextureStretching.drawTiled(panelBg, tabX + 2, y + 2, tabW - 4, tabH - 4, 16, 16);
+                        drawTiled(panelBg, tabX + 2, y + 2, tabW - 4, tabH - 4, 16, 16);
                     }
                 }
             }
@@ -348,7 +347,7 @@ public class ThemeSelectScreen extends ScreenExtended {
         // ── EditBox (focused state, hint text) ──
         ResourceLocation editTex = texFor(theme, ThemeKeys.Textures.EDITBOX_FOCUSED);
         if (editTex != null) {
-            TextureStretching.drawAutoNinePatch(editTex, left, y, innerW, 20, 200, 20, 1);
+            drawAutoNinePatch(editTex, left, y, innerW, 20, 200, 20, 1);
         } else {
             GuiDrawing.drawRect(left, y, left + innerW, y + 20,
                     colorFor(theme, ThemeKeys.Colors.EDITBOX_BACKGROUND_FOCUSED, 0xFF333366));
@@ -363,7 +362,7 @@ public class ThemeSelectScreen extends ScreenExtended {
         int toastY = previewY + previewH - 10 - toastH;
         ResourceLocation toastTex = texFor(theme, ThemeKeys.Textures.TOAST_DEFAULT);
         if (toastTex != null) {
-            TextureStretching.drawAutoNinePatch(toastTex, toastX, toastY, toastW, toastH, 160, 32, 4);
+            drawAutoNinePatch(toastTex, toastX, toastY, toastW, toastH, 160, 32, 4);
         } else {
             GuiDrawing.drawRect(toastX, toastY, toastX + toastW, toastY + toastH,
                     colorFor(theme, ThemeKeys.Colors.TOAST_BACKGROUND, 0xCC000000));
@@ -543,7 +542,7 @@ public class ThemeSelectScreen extends ScreenExtended {
     private void drawSeparatorFor(@Nullable Theme theme, int x, int y, int w) {
         ResourceLocation tex = texFor(theme, ThemeKeys.Textures.PANEL_FOOTER_SEPARATOR);
         if (tex != null) {
-            TextureStretching.drawTiled(tex, x, y, w, 2, 32, 2);
+            drawTiled(tex, x, y, w, 2, 32, 2);
         }
     }
 
@@ -555,13 +554,13 @@ public class ThemeSelectScreen extends ScreenExtended {
 
         int bgTop = top + 2;
         if (bottom > bgTop && bg != null) {
-            TextureStretching.drawTiled(bg, x, bgTop, width, bottom - bgTop, 16, 16);
+            drawTiled(bg, x, bgTop, width, bottom - bgTop, 16, 16);
         }
         if (header != null) {
-            TextureStretching.drawTiled(header, x, top, width, 2, 32, 2);
+            drawTiled(header, x, top, width, 2, 32, 2);
         }
         if (footer != null) {
-            TextureStretching.drawTiled(footer, x, bottom, width, 2, 32, 2);
+            drawTiled(footer, x, bottom, width, 2, 32, 2);
         }
     }
 
@@ -570,7 +569,7 @@ public class ThemeSelectScreen extends ScreenExtended {
         ResourceLocation tex = texFor(theme, !active ? ThemeKeys.Textures.BUTTON_DISABLED
                 : hovered ? ThemeKeys.Textures.BUTTON_HIGHLIGHTED : ThemeKeys.Textures.BUTTON_ENABLED);
         if (tex != null) {
-            TextureStretching.drawAutoThreePatch(tex, x, y, w, h, 200, 20, 2);
+            drawAutoThreePatch(tex, x, y, w, h, 200, 20, 2);
         }
         FontRenderer font = getFont();
         int color = colorFor(theme, !active ? ThemeKeys.Colors.BUTTON_TEXT_DISABLED
@@ -586,7 +585,7 @@ public class ThemeSelectScreen extends ScreenExtended {
                 ? ThemeKeys.Textures.CHECKBOX_CHECKED
                 : ThemeKeys.Textures.CHECKBOX_NORMAL);
         if (tex != null) {
-            TextureStretching.drawStatic(tex, x, y, 16, 16, 16, 16, 1.0F);
+            drawStatic(tex, x, y, 16, 16, 16, 16, 1.0F);
         }
         getFont().drawStringWithShadow(label, x + 20, y + 4,
                 colorFor(theme, ThemeKeys.Colors.BUTTON_TEXT_ENABLED, 0xE0E0E0));
@@ -599,7 +598,7 @@ public class ThemeSelectScreen extends ScreenExtended {
         ResourceLocation tex = texFor(theme, on ? ThemeKeys.Textures.TOGGLE_TOGGLED
                 : ThemeKeys.Textures.TOGGLE_NORMAL);
         if (tex != null) {
-            TextureStretching.drawStatic(tex, x + w - 8 - 32, y, 32, 16, 16, 8, 1.0F);
+            drawStatic(tex, x + w - 8 - 32, y, 32, 16, 16, 8, 1.0F);
         }
     }
 

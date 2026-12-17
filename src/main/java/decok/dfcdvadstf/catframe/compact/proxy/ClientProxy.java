@@ -12,7 +12,7 @@ import decok.dfcdvadstf.catframe.compact.mcpatcher.natural.RPNaturalExtension;
 import decok.dfcdvadstf.catframe.compact.tooltips.nei.NeiTooltipBridge;
 import decok.dfcdvadstf.catframe.compact.offhand.BackhandDisplayExtension;
 import decok.dfcdvadstf.catframe.model.extended.json.transformation.BlockstateTransformExtension;
-import decok.dfcdvadstf.catframe.model.render.api.ModelRenderExtensions;
+import decok.dfcdvadstf.catframe.model.render.ModelRenderRegistry;
 import decok.dfcdvadstf.catframe.resources.builtin.BuiltinPackDescriptor;
 import decok.dfcdvadstf.catframe.resources.builtin.BuiltinPackRegistry;
 import decok.dfcdvadstf.catframe.ui.extended.components.notifications.NotificationOverlay;
@@ -76,7 +76,7 @@ public class ClientProxy extends CommonProxy {
                     && ModVersions.versionMatches("OptiFuture", "optifuture", ">=" + OPTIFUTURE_MIN_VER))
                     || CompactBase.isAngelicaInstalled() || CompactBase.isNotFineInstalled()) {
                 logger.info("MCPF-heritage CTM bridge enabled (OptiFuture/Angelica/NotFine detected).");
-                ModelRenderExtensions.register(CTMRenderExtension.INSTANCE, PRIORITY_CTM);
+                ModelRenderRegistry.register(CTMRenderExtension.INSTANCE, PRIORITY_CTM);
                 BuiltinPackRegistry.register(FIX_GLASS_PANE);
             }
 
@@ -84,7 +84,7 @@ public class ClientProxy extends CommonProxy {
             // (com.falsepattern classes) registered only when the mcpatcher mod is
             // present, so the class is never loaded without it.
             if (CompactBase.isRightProperMCPatcherInstalled()) {
-                ModelRenderExtensions.register(RPCTMRenderExtension.INSTANCE, PRIORITY_CTM);
+                ModelRenderRegistry.register(RPCTMRenderExtension.INSTANCE, PRIORITY_CTM);
                 logger.info("RPMCP CTM bridge enabled (Right Proper MCPatcher detected).");
                 BuiltinPackRegistry.register(FIX_GLASS_PANE);
             }
@@ -103,7 +103,7 @@ public class ClientProxy extends CommonProxy {
         // matrix (last writer wins). Class-loading isolation: registered only when
         // Backhand is present, so the linked BackhandUtils API is never touched without it.
         if (CompatConfig.backhandCompat && CompactBase.isBackhandInstalled()) {
-            ModelRenderExtensions.register(BackhandDisplayExtension.INSTANCE, PRIORITY_BACKHAND_DISPLAY);
+            ModelRenderRegistry.register(BackhandDisplayExtension.INSTANCE, PRIORITY_BACKHAND_DISPLAY);
             logger.info("Backhand left-hand display bridge enabled (Backhand detected).");
         }
 
@@ -114,7 +114,7 @@ public class ClientProxy extends CommonProxy {
         // Leaves (-992), so the chain order Leaves -> CTM -> Natural holds regardless of
         // the source order below (Natural reads whatever iconOverride is already set).
         if (CompatConfig.naturalTexturesEnabled && CompactBase.isRightProperMCPatcherInstalled()) {
-            ModelRenderExtensions.register(RPNaturalExtension.INSTANCE, PRIORITY_NATURAL);
+            ModelRenderRegistry.register(RPNaturalExtension.INSTANCE, PRIORITY_NATURAL);
             logger.info("RPMCP Natural Textures bridge enabled (Right Proper MCPatcher detected).");
         }
 
@@ -126,7 +126,7 @@ public class ClientProxy extends CommonProxy {
         // read the chain-inherited value as their baseline, so installing RPMCP and
         // OptiFuture together stacks their transforms - pick one MCPatcher-family mod.
         if (CompatConfig.naturalTexturesEnabled && CompactBase.isOptiFutureNaturalAvailable()) {
-            ModelRenderExtensions.register(NaturalExtension.INSTANCE, PRIORITY_NATURAL);
+            ModelRenderRegistry.register(NaturalExtension.INSTANCE, PRIORITY_NATURAL);
             logger.info("OptiFuture Natural Textures bridge enabled (OptiFuture detected).");
         }
 
@@ -141,7 +141,7 @@ public class ClientProxy extends CommonProxy {
         // extensions at 0. The builtin DisplayTransformExtension (-994) serves item phases
         // only, so on the block path this bridge composes with any foreign matrix rather
         // than competing with it (keeping the block transform innermost).
-        ModelRenderExtensions.register(BlockstateTransformExtension.INSTANCE, PRIORITY_BLOCKSTATE_TRANSFORM);
+        ModelRenderRegistry.register(BlockstateTransformExtension.INSTANCE, PRIORITY_BLOCKSTATE_TRANSFORM);
 
         // ── Chromatic Tooltips rendering bridge ──
         // The actual redirection lives in the late mixins (MixinGuiGraphicsExtractor /

@@ -1,11 +1,14 @@
 package decok.dfcdvadstf.catframe.compact.mixin.late;
 
-import decok.dfcdvadstf.catframe.model.state.BlockstateJson;
-import decok.dfcdvadstf.catframe.model.state.BlockstateKeyValidator;
+import decok.dfcdvadstf.catframe.model.state.block.BlockstateJson;
+import decok.dfcdvadstf.catframe.model.state.block.BlockstateKeyValidator;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import javax.annotation.Nullable;
 
 /**
  * Bypasses CatFrame core's blockstate rotation angle restriction, allowing
@@ -23,14 +26,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>This Mixin cancels {@code validateRotations} at HEAD, turning it into a
  * no-op so that non-90° rotations pass through without being replaced by
- * MissingNo. The property-key validation in {@link BlockstateKeyValidator#validate}
- * is unaffected (it runs in a separate method).</p>
+ * MissingNo. Property-key validation is unaffected; CatFrame applies it through
+ * {@code BlockstateRepair} rather than {@code validateRotations}.</p>
  *
  * <p>The injection target is a CatFrame class (not obfuscated), hence
  * {@code remap = false}.</p>
  */
 @Mixin(value = BlockstateKeyValidator.class, remap = false)
 public abstract class MixinBlockstateKeyValidator {
+
+    @Shadow
+    public static void validateRotations(@Nullable BlockstateJson bs, String owner) {
+        throw new UnsupportedOperationException("Implemented via mixin");
+    }
 
     /**
      * Skip the rotation angle validation entirely.

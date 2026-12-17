@@ -2,7 +2,9 @@ package decok.dfcdvadstf.catframe.ui.extended;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
 import decok.dfcdvadstf.catframe.ui.Text;
+import decok.dfcdvadstf.catframe.ui.UiTextureAtlasManager;
 import decok.dfcdvadstf.catframe.ui.extended.animation.Animation;
 import decok.dfcdvadstf.catframe.ui.extended.animation.engine.AnimationEngine;
 import decok.dfcdvadstf.catframe.ui.extended.animation.impliment.EasingFunction;
@@ -13,10 +15,13 @@ import decok.dfcdvadstf.catframe.ui.extended.theme.Theme;
 import decok.dfcdvadstf.catframe.ui.extended.theme.ThemeKeys;
 import decok.dfcdvadstf.catframe.ui.extended.theme.ThemeManager;
 import decok.dfcdvadstf.catframe.ui.screens.Screen;
-import decok.dfcdvadstf.catframe.ui.util.TextureStretching;
+import decok.dfcdvadstf.catframe.ui.util.TextureStretchingMetadata;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
 
 import javax.annotation.Nullable;
 
@@ -247,7 +252,7 @@ public abstract class ScreenExtended extends Screen {
         ResourceLocation tex = resolveTexture(key,
                 DefaultTheme.INSTANCE.getTexture(key));
         if (tex != null) {
-            TextureStretching.drawAutoThreePatch(tex, x, y, w, h, 200, 20, 2);
+            drawAutoThreePatch(tex, x, y, w, h, 200, 20, 2);
         }
     }
 
@@ -272,15 +277,15 @@ public abstract class ScreenExtended extends Screen {
         // Background between separators / 分隔线之间的背景
         int bgTop = top + 2;
         if (bottom > bgTop && bg != null) {
-            TextureStretching.drawTiled(bg, x, bgTop, width, bottom - bgTop, 16, 16);
+            drawTiled(bg, x, bgTop, width, bottom - bgTop, 16, 16);
         }
         // Header separator / 头部分隔线
         if (header != null) {
-            TextureStretching.drawTiled(header, x, top, width, 2, 32, 2);
+            drawTiled(header, x, top, width, 2, 32, 2);
         }
         // Footer separator / 底部分隔线
         if (footer != null) {
-            TextureStretching.drawTiled(footer, x, bottom, width, 2, 32, 2);
+            drawTiled(footer, x, bottom, width, 2, 32, 2);
         }
     }
 
@@ -298,7 +303,236 @@ public abstract class ScreenExtended extends Screen {
         ResourceLocation tex = resolveTexture(ThemeKeys.Textures.TOAST_DEFAULT,
                 DefaultTheme.INSTANCE.getTexture(ThemeKeys.Textures.TOAST_DEFAULT));
         if (tex != null) {
-            TextureStretching.drawAutoNinePatch(tex, x, y, w, h, 160, 32, 4);
+            drawAutoNinePatch(tex, x, y, w, h, 160, 32, 4);
+        }
+    }
+
+    /**
+     * Draw a texture using its {@code .mcmeta} stretching data, with a three-patch fallback.
+     */
+    protected static void drawAutoThreePatch(ResourceLocation texture, int x, int y, int w, int h,
+                                             int fallbackTexW, int fallbackTexH, int fallbackEdge) {
+        drawAuto(texture, x, y, w, h, GuiGraphicsExtractor.StretchType.THREE_PATCH,
+                fallbackTexW, fallbackTexH, fallbackEdge, 0, fallbackEdge, 0);
+    }
+
+    /**
+     * Draw a texture using its {@code .mcmeta} stretching data, with a nine-patch fallback.
+     */
+    protected static void drawAutoNinePatch(ResourceLocation texture, int x, int y, int w, int h,
+                                            int fallbackTexW, int fallbackTexH, int fallbackBorder) {
+        drawAuto(texture, x, y, w, h, GuiGraphicsExtractor.StretchType.NINE_PATCH,
+                fallbackTexW, fallbackTexH,
+                fallbackBorder, fallbackBorder, fallbackBorder, fallbackBorder);
+    }
+
+    /** Draw a nine-patch with a tiled centre. */
+    protected static void drawNinePatch(ResourceLocation texture, int x, int y, int w, int h,
+                                        int edgeL, int edgeT, int edgeR, int edgeB,
+                                        int texW, int texH) {
+        drawNinePatch(texture, x, y, w, h, edgeL, edgeT, edgeR, edgeB, texW, texH, false);
+    }
+
+    /** Draw a nine-patch with explicit centre behaviour. */
+    protected static void drawNinePatch(ResourceLocation texture, int x, int y, int w, int h,
+                                        int edgeL, int edgeT, int edgeR, int edgeB,
+                                        int texW, int texH, boolean stretchInner) {
+        GuiGraphicsExtractor.getInstance().drawNinePatchNow(
+                texture, x, y, w, h, edgeL, edgeT, edgeR, edgeB, texW, texH, stretchInner);
+    }
+
+    /** Draw a texture tiled across the target area. */
+    protected static void drawTiled(ResourceLocation texture, int x, int y, int w, int h,
+                                    int tileW, int tileH) {
+        if (w <= 0 || h <= 0 || tileW <= 0 || tileH <= 0) {
+            return;
+        }
+        ImmediateBinding binding = resolveImmediateBinding(texture);
+        beginImmediateDraw(binding);
+        try {
+            Tessellator tessellator = Tessellator.instance;
+            tessellator.startDrawingQuads();
+            for (int offX = 0; offX < w; offX += tileW) {
+                for (int offY = 0; offY < h; offY += tileH) {
+                    int drawW = Math.min(tileW, w - offX);
+                    int drawH = Math.min(tileH, h - offY);
+                    emitImmediateQuad(tessellator, binding.sprite,
+                            x + offX, y + offY, drawW, drawH,
+                            0.0F, 0.0F, (float) drawW / tileW, (float) drawH / tileH, 1.0F);
+                }
+            }
+            tessellator.draw();
+        } finally {
+            endImmediateDraw();
+        }
+    }
+
+    /** Draw a whole texture at an integer-multiple size. */
+    protected static void drawStatic(ResourceLocation texture, int x, int y, int w, int h,
+                                     int texW, int texH, float alpha) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (texW <= 0 || texH <= 0) {
+            throw new IllegalArgumentException(
+                    "Original texture size must be positive: " + texW + "x" + texH);
+        }
+        if (w % texW != 0 || h % texH != 0) {
+            throw new IllegalArgumentException("Target size " + w + "x" + h
+                    + " is not an integer multiple of texture size " + texW + "x" + texH);
+        }
+        ImmediateBinding binding = resolveImmediateBinding(texture);
+        beginImmediateDraw(binding);
+        try {
+            Tessellator tessellator = Tessellator.instance;
+            tessellator.startDrawingQuads();
+            emitImmediateQuad(tessellator, binding.sprite,
+                    x, y, w, h, 0.0F, 0.0F, 1.0F, 1.0F, alpha);
+            tessellator.draw();
+        } finally {
+            endImmediateDraw();
+        }
+    }
+
+    private static void drawAuto(ResourceLocation texture, int x, int y, int w, int h,
+                                 GuiGraphicsExtractor.StretchType fallbackType,
+                                 int fallbackW, int fallbackH,
+                                 int fallbackL, int fallbackT, int fallbackR, int fallbackB) {
+        TextureStretchingMetadata meta = TextureStretchingMetadata.load(texture);
+        if (meta != null) {
+            switch (meta.getType()) {
+                case NINE_PATCH:
+                    drawNinePatch(texture, x, y, w, h,
+                            meta.getEdgeLeft(), meta.getEdgeTop(),
+                            meta.getEdgeRight(), meta.getEdgeBottom(),
+                            meta.getDefaultWidth(), meta.getDefaultHeight(), meta.isStretchInner());
+                    return;
+                case THREE_PATCH:
+                    drawFixedEndRepeat(texture, x, y, w, h,
+                            meta.getEdgeLeft(), meta.getEdgeRight(), meta.getTileWidth(),
+                            meta.getDefaultWidth(), meta.getDefaultHeight());
+                    return;
+                case TILE:
+                    drawTiled(texture, x, y, w, h,
+                            meta.getDefaultWidth(), meta.getDefaultHeight());
+                    return;
+                case STATIC:
+                    drawStatic(texture, x, y, w, h,
+                            meta.getDefaultWidth(), meta.getDefaultHeight(), 1.0F);
+                    return;
+                default:
+                    break;
+            }
+        }
+
+        switch (fallbackType) {
+            case THREE_PATCH:
+                drawFixedEndRepeat(texture, x, y, w, h,
+                        fallbackL, fallbackR, fallbackW - fallbackL - fallbackR,
+                        fallbackW, fallbackH);
+                break;
+            case TILE:
+                drawTiled(texture, x, y, w, h, fallbackW, fallbackH);
+                break;
+            case STATIC:
+                drawStatic(texture, x, y, w, h, fallbackW, fallbackH, 1.0F);
+                break;
+            case NINE_PATCH:
+            default:
+                drawNinePatch(texture, x, y, w, h,
+                        fallbackL, fallbackT, fallbackR, fallbackB, fallbackW, fallbackH);
+                break;
+        }
+    }
+
+    /** Draw a horizontal three-patch: fixed ends and a tiled middle. */
+    private static void drawFixedEndRepeat(ResourceLocation texture, int x, int y, int w, int h,
+                                           int edgeL, int edgeR, int tileW,
+                                           int texW, int texH) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        int middleW = w - edgeL - edgeR;
+        if (middleW < 0) {
+            edgeR = Math.max(0, w - edgeL);
+            middleW = 0;
+        }
+
+        ImmediateBinding binding = resolveImmediateBinding(texture);
+        beginImmediateDraw(binding);
+        try {
+            Tessellator tessellator = Tessellator.instance;
+            tessellator.startDrawingQuads();
+            emitImmediateQuad(tessellator, binding.sprite,
+                    x, y, edgeL, h, 0.0F, 0.0F, (float) edgeL / texW, 1.0F, 1.0F);
+            if (middleW > 0 && tileW > 0) {
+                for (int offX = 0; offX < middleW; offX += tileW) {
+                    int drawW = Math.min(tileW, middleW - offX);
+                    float u0 = (float) (edgeL + offX) / texW;
+                    float u1 = (float) (edgeL + offX + drawW) / texW;
+                    emitImmediateQuad(tessellator, binding.sprite,
+                            x + edgeL + offX, y, drawW, h, u0, 0.0F, u1, 1.0F, 1.0F);
+                }
+            }
+            emitImmediateQuad(tessellator, binding.sprite,
+                    x + w - edgeR, y, edgeR, h,
+                    (float) (texW - edgeR) / texW, 0.0F, 1.0F, 1.0F, 1.0F);
+            tessellator.draw();
+        } finally {
+            endImmediateDraw();
+        }
+    }
+
+    private static ImmediateBinding resolveImmediateBinding(ResourceLocation texture) {
+        TextureAtlasSprite sprite = UiTextureAtlasManager.resolve(texture);
+        return new ImmediateBinding(
+                sprite != null ? UiTextureAtlasManager.getAtlasLocation() : texture, sprite);
+    }
+
+    private static void beginImmediateDraw(ImmediateBinding binding) {
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        if (binding.texture != null) {
+            Minecraft.getMinecraft().getTextureManager().bindTexture(binding.texture);
+        }
+    }
+
+    private static void endImmediateDraw() {
+        GL11.glPopAttrib();
+    }
+
+    private static void emitImmediateQuad(Tessellator tessellator,
+                                          @Nullable TextureAtlasSprite sprite,
+                                          int x, int y, int w, int h,
+                                          float u0, float v0, float u1, float v1, float alpha) {
+        if (sprite != null) {
+            float spriteU = sprite.getMaxU() - sprite.getMinU();
+            float spriteV = sprite.getMaxV() - sprite.getMinV();
+            u0 = sprite.getMinU() + spriteU * u0;
+            u1 = sprite.getMinU() + spriteU * u1;
+            v0 = sprite.getMinV() + spriteV * v0;
+            v1 = sprite.getMinV() + spriteV * v1;
+        }
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, alpha);
+        tessellator.addVertexWithUV(x, y + h, 0.0D, u0, v1);
+        tessellator.addVertexWithUV(x + w, y + h, 0.0D, u1, v1);
+        tessellator.addVertexWithUV(x + w, y, 0.0D, u1, v0);
+        tessellator.addVertexWithUV(x, y, 0.0D, u0, v0);
+    }
+
+    private static final class ImmediateBinding {
+
+        private final ResourceLocation texture;
+        @Nullable
+        private final TextureAtlasSprite sprite;
+
+        private ImmediateBinding(ResourceLocation texture, @Nullable TextureAtlasSprite sprite) {
+            this.texture = texture;
+            this.sprite = sprite;
         }
     }
 

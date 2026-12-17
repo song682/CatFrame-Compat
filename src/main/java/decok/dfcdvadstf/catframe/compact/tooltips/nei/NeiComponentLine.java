@@ -1,6 +1,7 @@
 package decok.dfcdvadstf.catframe.compact.tooltips.nei;
 
 import codechicken.lib.gui.GuiDraw;
+import decok.dfcdvadstf.catframe.ui.GuiGraphicsExtractor;
 import decok.dfcdvadstf.catframe.ui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.FontRenderer;
 
@@ -21,11 +22,13 @@ import java.awt.Dimension;
  * </ul>
  * <p>
  * The component's own geometry is authoritative: CatFrame passes the whole-tooltip
- * width/height into {@code renderImage}, while image components (the bundle grid, for
+ * width/height into {@code extractImage}, while image components (the bundle grid, for
  * instance) draw at their intrinsic size.
  * </p>
  */
 final class NeiComponentLine implements GuiDraw.ITooltipLineHandler {
+
+    private static final GuiGraphicsExtractor GRAPHICS = new GuiGraphicsExtractor();
 
     private final ClientTooltipComponent component;
     private final FontRenderer font;
@@ -51,6 +54,12 @@ final class NeiComponentLine implements GuiDraw.ITooltipLineHandler {
     @Override
     public void draw(final int x, final int y) {
         final Dimension size = getSize();
-        this.component.renderImage(this.font, x, y, size.width, size.height);
+        try {
+            this.component.extractImage(this.font, x, y, size.width, size.height, GRAPHICS);
+        } finally {
+            // NEI paints its tooltip mid-frame; flush the isolated extractor now so
+            // the image keeps the immediate draw order of the former renderImage API.
+            GRAPHICS.extractDeferredElements();
+        }
     }
 }
